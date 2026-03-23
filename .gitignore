@@ -1,0 +1,92 @@
+# Python 相关
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller 生成的文件
+*.manifest
+*.spec
+
+# 虚拟环境
+venv/
+env/
+ENV/
+
+# IDE 相关
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+temp/
+tmp/
+*.tmp
+*.temp
+
+# 数据输出文件
+data_output/
+*.csv
+*.xlsx
+*.xls
+
+# 备份文件
+backup*/
+archive/
+*.backup
+*.bak
+*.old
+
+# 压缩文件
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# 驱动文件
+*.zip
+CP210x_Windows_Drivers/
+
+# XCOM工具
+XCOM/
+
+# 测试文件
+test_csv_data/
+
+# 构建目录
+build*/
+dist*/
+
+# 工作空间
+workspace/
+
+# Excel测试数据
+工作簿*.xlsx
