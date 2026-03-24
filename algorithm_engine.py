@@ -171,8 +171,8 @@ class AlgorithmEngine:
 
     def algorithm_v2(self, port: str, elapsed_minutes: float = None) -> AlgorithmResult:
         """V2 algorithm with cycle-dependent thresholds and rules.
-        Cycles 0-2 (0-12 min): 10/3 threshold, 3/3 rule.
-        Cycles 3+ (12+ min): 5/3 threshold, 2/3 rule (any pair sums to 2).
+        Cycles 0-1 (0-8 min): 10/3 threshold, 3/3 rule.
+        Cycles 2+ (8+ min): 5/3 threshold, 2/3 rule (any pair sums to 2).
         """
         deltas = self._calculate_delta_rn(port, lookback=10)
         min_positive_time = None
@@ -185,7 +185,7 @@ class AlgorithmEngine:
 
             flags = []
             # Determine threshold based on cycle
-            threshold = 10.0 / 3.0 if cycle <= 2 else 5.0 / 3.0
+            threshold = 10.0 / 3.0 if cycle <= 1 else 5.0 / 3.0
 
             for g in range(3):
                 start = base_delta_idx + g * 10
@@ -200,7 +200,7 @@ class AlgorithmEngine:
 
             # V2 positive check
             positive = False
-            if cycle <= 2:
+            if cycle <= 1:
                 # 3/3 rule: all flags must be 1
                 positive = all(f == 1 for f in flags)
             else:
