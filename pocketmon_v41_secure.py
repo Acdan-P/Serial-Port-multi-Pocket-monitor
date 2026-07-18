@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Pocket CT Monitor v3.4
-- 同时显示3个算法(V1/V2/V4.2)的报阳时间
+- 公开版仅显示 V1 报阳时间；其他生产算法保留在本地版本
 - 数据格式：(1078,1276,43.0,520,456) 取前2个数作图
 - 动态坐标自适应
 - 窗口锁定和自定义文件名
@@ -266,7 +266,7 @@ class SerialReaderThread(QThread):
         if not self.wait(1500):
             print(f"警告: {self.port} 线程未能在超时内停止")
 
-# ============== 单个串口绘图窗口 - 显示3算法 ==============
+# ============== 单个串口绘图窗口 - V1 ==============
 def _get_port_uid(port_name):
     """Get USB serial number for a COM port"""
     try:
@@ -310,13 +310,10 @@ class PortPlotWidget(QFrame):
         
         # v1_tracer removed in v40 - CSV trace no longer needed
         
-        self.positive_lines = {'V1': {'L': None, 'R': None},
-                               'V2': {'L': None, 'R': None},
-                               'V4.2': {'L': None, 'R': None}}
+        self.positive_lines = {'V1': {'L': None, 'R': None}}
         
-        # V1和V2算法的阳性箭头标记
-        self.positive_arrows = {'V1': {'L': [], 'R': []},
-                               'V2': {'L': [], 'R': []}}
+        # V1 算法的阳性箭头标记
+        self.positive_arrows = {'V1': {'L': [], 'R': []}}
         self.plot_dirty = False
         self.last_plot_values = None
         self._plot_range_initialized = False
@@ -352,12 +349,12 @@ class PortPlotWidget(QFrame):
         title_layout.addWidget(self.status_label)
         layout.addLayout(title_layout)
         
-        # === 3个算法结果显示 - 单行紧凑显示 ===
+        # === V1 算法结果显示 ===
         algo_layout = QHBoxLayout()
         algo_layout.setSpacing(10)
         
         self.algo_labels = {}
-        for algo_name in ['V1', 'V2', 'V4.2']:
+        for algo_name in ['V1']:
             # 每个算法一个小区域
             algo_box = QVBoxLayout()
             algo_box.setSpacing(0)
@@ -669,14 +666,10 @@ class PortPlotWidget(QFrame):
             print(f"{self.port_name}: default filename set: {default_filename}")
 
     def reset_algorithm_display(self):
-        for algo_name in ['V1', 'V2', 'V4.2']:
+        for algo_name in ['V1']:
             for channel in ['L', 'R']:
                 self.algo_labels[algo_name][channel].setText(f"{channel}:--")
         self.V1_first_positive = {'L': None, 'R': None}
-        self.V2_first_positive = {'L': None, 'R': None}
-        self.v42_first_positive = {'L': None, 'R': None}
-        self.v42_force_cleared = True
-        self.v42_cache_initialized = True
 
     def update_final_delta_display(self):
         if not self.data1:
@@ -706,16 +699,13 @@ class PortPlotWidget(QFrame):
         port_left = self.port_name + '_L'
         port_right = self.port_name + '_R'
 
-        if algo_name == 'V1':
-            left_result = self.algorithm_engine.algorithm_v1(port_left)
-            right_result = self.algorithm_engine.algorithm_v1(port_right)
-        elif algo_name == 'V2':
-            current_time = self.data1[-1][0] if self.data1 else None
-            left_result = self.algorithm_engine.algorithm_v2(port_left, current_time)
-            right_result = self.algorithm_engine.algorithm_v2(port_right, current_time)
-        else:
-            left_result = self.algorithm_engine.algorithm_v42(port_left)
-            right_result = self.algorithm_engine.algorithm_v42(port_right)
+        if algo_name != 'V1':
+            return {
+                'L': {'is_positive': False, 'positive_time': None},
+                'R': {'is_positive': False, 'positive_time': None},
+            }
+        left_result = self.algorithm_engine.algorithm_v1(port_left)
+        right_result = self.algorithm_engine.algorithm_v1(port_right)
 
         return {
             'L': {'is_positive': left_result.is_positive, 'positive_time': left_result.positive_time},
@@ -806,8 +796,7 @@ class PortPlotWidget(QFrame):
         if len(self.data1) > 3000:
             self.data1, self.data2 = self.data1[-2000:], self.data2[-2000:]
         
-        # 处理3个算法
-        # 先更新数据计数（V1/V2共用）
+        # 处理 V1 算法
         self.v1_data_count += 1
         self.v1_cumulative_count += 1
         if self.v1_data_count > 40:
@@ -855,35 +844,6 @@ class PortPlotWidget(QFrame):
             r2_v1 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V1")
         self._check_positive('V1', 'L', r1_v1)
         self._check_positive('V1', 'R', r2_v1)
-
-        # V2 算法
-        elapsed_minutes = t
-        if should_judge:
-            r1_v2 = self.algorithm_engine.algorithm_v2(self.port_name + '_L', elapsed_minutes)
-            r2_v2 = self.algorithm_engine.algorithm_v2(self.port_name + '_R', elapsed_minutes) if value2 is not None else AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V2")
-            # [V40] Save V2 judgment to Excel
-            try:
-                main = self.window()
-                if main and hasattr(main, 'data_saver'):
-                    main.data_saver.save_algo_result(self.port_name, 'V2', r1_v2.is_positive, r2_v2.is_positive)
-            except: pass
-        else:
-            r1_v2 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V2")
-            r2_v2 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V2")
-        self._check_positive('V2', 'L', r1_v2)
-        self._check_positive('V2', 'R', r2_v2)
-
-        # V4.2 算法（每次都判断）
-        r1_v42 = self.algorithm_engine.algorithm_v42(self.port_name + '_L')
-        r2_v42 = self.algorithm_engine.algorithm_v42(self.port_name + '_R') if value2 is not None else AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V4.2")
-        # [V40] Save V4.2 judgment to Excel
-        try:
-            main = self.window()
-            if main and hasattr(main, 'data_saver'):
-                main.data_saver.save_algo_result(self.port_name, 'V4.2', r1_v42.is_positive, r2_v42.is_positive)
-        except: pass
-        self._check_positive('V4.2', 'L', r1_v42)
-        self._check_positive('V4.2', 'R', r2_v42)
 
         self.last_plot_values = (t, value1, value2)
         self.plot_dirty = True
@@ -941,90 +901,28 @@ class PortPlotWidget(QFrame):
         self.refresh_sample_info_overlay()
     
     def _check_positive(self, algo_name, channel, result):
-        # 处理AlgorithmResult对象
+        if algo_name != 'V1':
+            return
         if hasattr(result, 'is_positive'):
-            # AlgorithmResult对象
             is_positive = result.is_positive
-            positive_time = result.positive_time if hasattr(result, 'positive_time') else None
-            
-            # 打印详细的算法结果信息
-            # [DEBUG] print(f"=== {algo_name} {channel} 算法详细结果 ===")
-            # [DEBUG] print(f"is_positive: {is_positive}")
-            # [DEBUG] print(f"positive_time: {positive_time}")
-            # [DEBUG] print(f"result类型: {type(result)}")
-            if hasattr(result, '__dict__'):
-                # [DEBUG] print(f"result属性: {result.__dict__}")
-            # [DEBUG] print(f"==========================================")
-                pass
-            
+            positive_time = result.positive_time
         elif isinstance(result, dict):
-            # 旧的字典格式（兼容性）
             is_positive = result.get('positive', False)
             positive_time = result.get('positive_time')
-            # [DEBUG] print(f"调试: {algo_name} {channel} 字典结果, is_positive={is_positive}, positive_time={positive_time}")
         else:
-            # [DEBUG] print(f"调试: {algo_name} {channel} 未知结果类型: {type(result)}")
             return
-        
-        # [DEBUG] print(f"调试: {algo_name} {channel} 检查阳性条件: is_positive={is_positive}, positive_time={positive_time}")
-        
-        # 记录第一次阳性时间（只标识首阳，后面不再标识）
-        if is_positive and positive_time:
-            line_key = 'L' if channel == 'L' else 'R'
-            
-            # 检查是否已经标识过首阳
-            # [V38] Immediately update report label when positive detected
-            try:
-                lbl = self.algo_labels.get(algo_name, {}).get(line_key)
-                if lbl and positive_time:
-                    ch = "L" if channel == "L" else "R"
-                    lbl.setText("<b>%s:%.1f</b>" % (ch, positive_time))
-            except Exception:
-                pass
-            
-            if algo_name in ['V1', 'V2']:
-                # V1和V2算法使用三角箭头，只标识第一次
-                arrow_key = f"{algo_name}_{line_key}"
-                if len(self.positive_arrows[algo_name][line_key]) == 0:  # 还没有标识过
-                    self._add_positive_arrow(algo_name, channel, positive_time)
-                else:
-                    pass
-            else:
-                # V4.2算法：使用缓存的首阳时间，避免闪烁
-                if not hasattr(self, 'v42_first_positive'):
-                    self.v42_first_positive = {'L': None, 'R': None}
-                
-                # 只有在首次报阳时更新缓存和绘制线
-                if self.v42_first_positive[line_key] is None:
-                    self.v42_first_positive[line_key] = positive_time
-                    # [V38] Immediately update V4.2 label
-                    try:
-                        lbl = self.algo_labels.get("V4.2", {}).get(line_key)
-                        if lbl and positive_time:
-                            ch = "L" if channel == "L" else "R"
-                            lbl.setText("<b>%s:%.1f</b>" % (ch, positive_time))
-                    except Exception:
-                        pass
-                    debug_log(f"V4.2 {channel} 首次报阳，缓存时间={positive_time}")
-                    
-                    # 绘制阳性线
-                    if self.positive_lines[algo_name][line_key] is None:
-                        pt = positive_time
-                        debug_log(f"{algo_name} {channel} 准备绘制阳性线, 时间={pt}, line_key={line_key}")
-                        
-                        color = (0, 0, 255) if channel == 'L' else (255, 0, 0)
-                        line = InfiniteLine(pos=pt, angle=90, 
-                                           pen=pg.mkPen(color=color, width=1.5, style=Qt.DashLine))
-                        self.plot.addItem(line)
-                        self.positive_lines[algo_name][line_key] = line
-                        debug_log(f"{algo_name} {channel} 阳性线已绘制，位置={pt}")
-                else:
-                    debug_log(f"V4.2 {channel} 已有首阳时间={self.v42_first_positive[line_key]}，跳过重复绘制")
-        else:
-            # V4.2算法判定为False时，不清理阳性线（保持首阳显示）
-            if algo_name == 'V4.2':
-                debug_log(f"V4.2 {channel} 算法判定为False，保持首阳线显示")
-            debug_log(f"{algo_name} {channel} 不满足绘制条件")
+
+        if not (is_positive and positive_time):
+            return
+        line_key = 'L' if channel == 'L' else 'R'
+        try:
+            label = self.algo_labels.get('V1', {}).get(line_key)
+            if label:
+                label.setText(f"<b>{line_key}:{positive_time:.1f}</b>")
+        except Exception:
+            pass
+        if not self.positive_arrows['V1'][line_key]:
+            self._add_positive_arrow('V1', channel, positive_time)
     
     def _add_positive_arrow(self, algo_name, channel, positive_time):
         """添加阳性三角箭头标记"""
@@ -1059,10 +957,10 @@ class PortPlotWidget(QFrame):
             # V1算法：在曲线下方，向上三角箭头
             arrow_pos = (time_val, value - 50)  # 在数据点下方50个单位
             arrow_symbol = 't1'  # 向上的三角箭头 (使用't1'代替'^')
-        else:  # V2算法
-            # V2算法：在曲线上方，向下三角箭头
-            arrow_pos = (time_val, value + 50)  # 在数据点上方50个单位
-            arrow_symbol = 't'  # 向下的三角箭头 (使用't'代替'v')
+        else:
+            # V1 的 R 通道也使用向下三角箭头
+            arrow_pos = (time_val, value + 50)
+            arrow_symbol = 't'
         
         # 创建箭头标记
         arrow = pg.ScatterPlotItem(
@@ -1081,98 +979,15 @@ class PortPlotWidget(QFrame):
         debug_log(f"{algo_name} {channel} 阳性箭头已添加，位置={arrow_pos}")
     
     def _update_display(self):
-        """更新3个算法的显示"""
+        """更新 V1 结果显示"""
         
-        # 强制清理V4.2的所有历史缓存（调试用）
-        if not hasattr(self, 'v42_force_cleared'):
-            # [DEBUG] print(f"调试: 强制清理V4.2的所有历史缓存")
-            
-            # 清理L通道
-            if hasattr(self, 'v42_first_positive') and self.v42_first_positive['L'] is not None:
-                debug_log(f"强制清理V4.2 L 历史缓存时间{self.v42_first_positive['L']}")
-            if hasattr(self, 'v42_first_positive'):
-                self.v42_first_positive['L'] = None
-            if self.positive_lines['V4.2']['L'] is not None:
-                self.plot.removeItem(self.positive_lines['V4.2']['L'])
-                self.positive_lines['V4.2']['L'] = None
-                
-            # 清理R通道
-            if hasattr(self, 'v42_first_positive') and self.v42_first_positive['R'] is not None:
-                debug_log(f"强制清理V4.2 R 历史缓存时间{self.v42_first_positive['R']}")
-            if hasattr(self, 'v42_first_positive'):
-                self.v42_first_positive['R'] = None
-            if self.positive_lines['V4.2']['R'] is not None:
-                self.plot.removeItem(self.positive_lines['V4.2']['R'])
-                self.positive_lines['V4.2']['R'] = None
-            
-            # 初始化V4.2缓存
-            if not hasattr(self, 'v42_first_positive'):
-                self.v42_first_positive = {'L': None, 'R': None}
-            
-            self.v42_force_cleared = True
-            debug_log("V4.2 强制历史缓存清理完成")
-        
-        for algo_name in ['V1', 'V2', 'V4.2']:
+        for algo_name in ['V1']:
             # 获取阳性时间
             l_positive_time = None
             r_positive_time = None
             
-            if algo_name == 'V4.2':
-                # V4.2算法：使用缓存的首阳时间
-                if not hasattr(self, 'v42_first_positive'):
-                    self.v42_first_positive = {'L': None, 'R': None}
-                
-                # 只在第一次运行时清理阳性线和初始化缓存
-                if not hasattr(self, 'v42_cache_initialized'):
-                    debug_log("V4.2 首次运行，清理阳性线和初始化缓存")
-                    
-                    # 先清理阳性线
-                    if self.positive_lines[algo_name]['L'] is not None:
-                        debug_log("清理V4.2 L 阳性线")
-                        self.plot.removeItem(self.positive_lines[algo_name]['L'])
-                        self.positive_lines[algo_name]['L'] = None
-                        
-                    if self.positive_lines[algo_name]['R'] is not None:
-                        debug_log("清理V4.2 R 阳性线")
-                        self.plot.removeItem(self.positive_lines[algo_name]['R'])
-                        self.positive_lines[algo_name]['R'] = None
-                    
-                    # 再初始化缓存
-                    self.v42_first_positive = {'L': None, 'R': None}
-                    
-                    self.v42_cache_initialized = True
-                    debug_log("V4.2 首次初始化完成")
-                else:
-                    debug_log("V4.2 缓存已初始化，跳过清理")
-                
-                # 检查算法逻辑是否正确，如果不正确则清理缓存
-                l_positive_time = self.v42_first_positive['L']
-                r_positive_time = self.v42_first_positive['R']
-                
-                debug_log(f"V4.2 当前缓存 - L: {l_positive_time}, R: {r_positive_time}")
-                
-                # 同时检查阳性线是否存在（用于调试）
-                # [V38] Use stored positive time directly for V4.2 display
-                # (avoids reading back line position which may differ)
-                if l_positive_time is not None and l_positive_time < 5.0:
-                    debug_log("[V38] V4.2 L time %.1f < 5.0, ignoring" % l_positive_time)
-                    self.v42_first_positive["L"] = None
-                    l_positive_time = None
-                if r_positive_time is not None and r_positive_time < 5.0:
-                    debug_log("[V38] V4.2 R time %.1f < 5.0, ignoring" % r_positive_time)
-                    self.v42_first_positive["R"] = None
-                    r_positive_time = None
-                
-                        
-                if r_positive_time is not None and r_positive_time < 5.0:
-                    debug_log(f"V4.2 R 发现历史缓存时间{r_positive_time}，清理")
-                    self.v42_first_positive['R'] = None
-                    r_positive_time = None
-                    if self.positive_lines[algo_name]['R'] is not None:
-                        self.plot.removeItem(self.positive_lines[algo_name]['R'])
-                        self.positive_lines[algo_name]['R'] = None
-            else:
-                # V1和V2算法：使用缓存的首阳时间，避免跳变
+            if True:
+                # V1 算法：使用缓存的首阳时间，避免跳变
                 if not hasattr(self, f'{algo_name}_first_positive'):
                     # 初始化首阳时间缓存
                     setattr(self, f'{algo_name}_first_positive', {'L': None, 'R': None})
@@ -1181,17 +996,13 @@ class PortPlotWidget(QFrame):
                 
                 # 使用与箭头标识相同的时间逻辑
                 # 检查是否已经有箭头标识
-                # [V38] Direct algorithm call for V1/V2 results
+                # [V38] Direct V1 algorithm call for result display
                 for channel in ["L", "R"]:
                     try:
                         current_time = self.data1[-1][0] if self.data1 else 0.0
                         port_key = self.port_name + "_" + channel
                         if algo_name == "V1":
                             result = self.algorithm_engine.algorithm_v1(port_key)
-                        elif algo_name == "V2":
-                            result = self.algorithm_engine.algorithm_v2(port_key, current_time)
-                        else:
-                            continue
                         if result and result.is_positive:
                             first_positive[channel] = result.positive_time
                     except Exception as e:
@@ -1298,7 +1109,7 @@ class PortPlotWidget(QFrame):
                 thread.wait()
         
         # 清除阳性箭头
-        for algo_name in ['V1', 'V2']:
+        for algo_name in ['V1']:
             for channel in ['L', 'R']:
                 for arrow in self.positive_arrows[algo_name][channel]:
                     self.plot.removeItem(arrow)
@@ -1322,7 +1133,7 @@ class PortPlotWidget(QFrame):
         self.positive_time_markers.clear()
         
         # [V40F] 清除阳性竖线(positive_lines)
-        for algo_name in ['V1', 'V2', 'V4.2']:
+        for algo_name in ['V1']:
             for channel in ['L', 'R']:
                 pl = self.positive_lines[algo_name][channel]
                 if pl is not None:
@@ -1687,7 +1498,7 @@ class DataSaver:
                 port_widget = self.main_window.port_widgets[port]
 
             algo_results = []
-            for algo_name in ['V1', 'V2', 'V4.2']:
+            for algo_name in ['V1']:
                 l_time_str = 'N/A'
                 r_time_str = 'N/A'
                 l_pos = 'No'
@@ -2219,7 +2030,7 @@ class ResearchMonitor(QMainWindow):
         
         sl.addLayout(excel_layout)
         
-        algo_info = QLabel("<b>Algorithm:</b> V1/V2/V4.2 running")
+        algo_info = QLabel("<b>Algorithm:</b> V1 running")
         algo_info.setWordWrap(True)
         sl.addWidget(algo_info)
         
