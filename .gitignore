@@ -33,6 +33,7 @@ ENV/
 # IDE 相关
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
 *~
@@ -51,6 +52,7 @@ temp/
 tmp/
 *.tmp
 *.temp
+*_settings.json
 
 # 数据输出文件
 data_output/

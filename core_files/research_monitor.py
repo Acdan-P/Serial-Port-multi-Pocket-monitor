@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Pocket CT 研发监控系统 v3.4
+Pocket CT 研发监控系统 v3.3 (修复版)
 - 同时显示3个算法(V1/V2/V4.2)的报阳时间
 - 数据格式：(1078,1276,43.0,520,456) 取前2个数作图
 - 动态坐标自适应
@@ -9,8 +9,8 @@ Pocket CT 研发监控系统 v3.4
 """
 
 import sys
-import os
 import time
+import os
 import random
 import math
 from datetime import datetime
@@ -29,14 +29,8 @@ import numpy as np
 from scipy import stats
 from scipy.stats import linregress
 import pandas as pd
-import openpyxl
-from openpyxl.utils import get_column_letter
 
 # ============== 算法引擎 ==============
-# 从algorithm_engine.py导入正确的AlgorithmEngine
-from algorithm_engine import AlgorithmEngine as AlgorithmEngineModule
-
-# 保留旧的AlgorithmEngine类用于兼容
 class AlgorithmEngine:
     def __init__(self, algorithm='V4.2'):
         self.algorithm = algorithm
@@ -138,13 +132,13 @@ class AlgorithmEngine:
                 result = False  # negative
             
             # 调试输出
-            # [DEBUG] print(f"V1时间窗口算法: J15={j15}, J25={j25}, J35={j35}")
-            # [DEBUG] print(f"V1时间窗口算法: 总和={j15 + j25 + j35}, 结果={result}")
+            print(f"V1时间窗口算法: J15={j15}, J25={j25}, J35={j35}")
+            print(f"V1时间窗口算法: 总和={j15 + j25 + j35}, 结果={result}")
             
             return result
             
         except Exception as e:
-            # [DEBUG] print(f"V1算法计算错误: {e}")
+            print(f"V1算法计算错误: {e}")
             return False
     
     def _calculate_window_j15(self, window_values, base_value, window_name):
@@ -178,11 +172,11 @@ class AlgorithmEngine:
                 else:
                     j15 = -1
             
-            # [DEBUG] print(f"{window_name}: J12={j12:.4f}, J13={j13:.4f}, J15={j15}")
+            print(f"{window_name}: J12={j12:.4f}, J13={j13:.4f}, J15={j15}")
             return j15
             
         except Exception as e:
-            # [DEBUG] print(f"{window_name}计算错误: {e}")
+            print(f"{window_name}计算错误: {e}")
             return 0
     
     def _v2_algorithm(self, t, value):
@@ -260,15 +254,15 @@ class AlgorithmEngine:
             result = self._v2_positive_count >= required_positive_count
             
             # 调试输出
-            # [DEBUG] print(f"V2算法调试: 当前时间={current_time:.1f}min")
-            # [DEBUG] print(f"V2算法调试: 阈值={delta_threshold:.4f}, 需要连续={required_positive_count}次")
-            # [DEBUG] print(f"V2算法调试: J12={j12:.4f}, J13={j13:.4f}, J15={j15}")
-            # [DEBUG] print(f"V2算法调试: 阳性计数={self._v2_positive_count}, 结果={result}")
+            print(f"V2算法调试: 当前时间={current_time:.1f}min")
+            print(f"V2算法调试: 阈值={delta_threshold:.4f}, 需要连续={required_positive_count}次")
+            print(f"V2算法调试: J12={j12:.4f}, J13={j13:.4f}, J15={j15}")
+            print(f"V2算法调试: 阳性计数={self._v2_positive_count}, 结果={result}")
             
             return result
             
         except Exception as e:
-            # [DEBUG] print(f"V2算法计算错误: {e}")
+            print(f"V2算法计算错误: {e}")
             return False
     
     def _v4_2_algorithm(self, t, value):
@@ -365,14 +359,14 @@ class AlgorithmEngine:
                 result = False  # error
             
             # 调试输出
-            # [DEBUG] print(f"V4.2算法调试: M12(斜率)={m12:.4f}, M13(标准误差)={m13:.4f}, M14(相关系数)={m14:.4f}")
-            # [DEBUG] print(f"V4.2算法调试: M15(阈值收敛)={m15}, M16(连续计数)={m16}, M2(阈值)={m2:.4f}")
-            # [DEBUG] print(f"V4.2算法调试: A21(时间)={a21:.4f}, 结果={result}")
+            print(f"V4.2算法调试: M12(斜率)={m12:.4f}, M13(标准误差)={m13:.4f}, M14(相关系数)={m14:.4f}")
+            print(f"V4.2算法调试: M15(阈值收敛)={m15}, M16(连续计数)={m16}, M2(阈值)={m2:.4f}")
+            print(f"V4.2算法调试: A21(时间)={a21:.4f}, 结果={result}")
             
             return result
             
         except Exception as e:
-            # [DEBUG] print(f"V4.2算法计算错误: {e}")
+            print(f"V4.2算法计算错误: {e}")
             return False
 
 # ============== 模拟数据生成器（修复资源泄漏）=============
@@ -406,7 +400,7 @@ class ExcelDataThread(QThread):
         if self.demo_mode:
             self.data_interval = interval_seconds
             self.emit_interval = interval_seconds
-            # [DEBUG] print(f"DEMO模式速度更新: {self.port_name} -> {interval_seconds}秒间隔")
+            print(f"DEMO模式速度更新: {self.port_name} -> {interval_seconds}秒间隔")
         
     def run(self):
         """运行Excel数据线程"""
@@ -753,14 +747,13 @@ class MockDataGenerator(QThread):
 
 # ============== 真实串口读取线程（修复资源泄漏）=============
 class SerialReaderThread(QThread):
-    data_received = pyqtSignal(str, float, float, float, float, float)  # 添加温度和暗值参数
+    data_received = pyqtSignal(str, float, float)
     
     def __init__(self, port, baudrate=115200):
         super().__init__()
         self.port = port
         self.baudrate = baudrate
         self._is_running = False
-        self._line_count = 0
         self.ser = None
     
     def run(self):
@@ -772,18 +765,15 @@ class SerialReaderThread(QThread):
                     if self.ser.in_waiting > 0:
                         data = self.ser.readline().decode('utf-8', errors='ignore').strip()
                         if data:
-                            # 格式验证: 5个逗号分隔的数值 (v1,v2,temperature,left_dark,right_dark)
-                            try:
-                                parts = data.strip('()').split(',')
-                                if len(parts) != 5:
-                                    print(f"串口 {self.port} 格式跳过(字段数={len(parts)}): {data}")
-                                    continue
-                                values = [float(p.strip()) for p in parts]
-                                v1, v2, temperature, left_dark, right_dark = values
-                                if self._is_running:
-                                    self.data_received.emit(self.port, v1, v2, temperature, left_dark, right_dark)
-                            except ValueError:
-                                print(f"串口 {self.port} 数据解析跳过: {data}")
+                            parts = data.strip('()').split(',')
+                            if len(parts) >= 2:
+                                try:
+                                    v1 = float(parts[0].strip())
+                                    v2 = float(parts[1].strip())
+                                    if self._is_running:
+                                        self.data_received.emit(self.port, v1, v2)
+                                except ValueError:
+                                    pass
                 except Exception as e:
                     if self._is_running:
                         print(f"串口 {self.port} 读取错误: {e}")
@@ -815,30 +805,6 @@ class SerialReaderThread(QThread):
             self.wait(100)
 
 # ============== 单个串口绘图窗口 - 显示3算法 ==============
-def _get_port_uid(port_name):
-    """Get USB serial number for a COM port"""
-    try:
-        import serial.tools.list_ports
-        for p in serial.tools.list_ports.comports():
-            if p.device == port_name:
-                return p.serial_number or ""
-    except Exception:
-        pass
-    return ""
-
-
-
-def _get_port_uid(port_name):
-    """Get USB serial number for a COM port"""
-    try:
-        import serial.tools.list_ports
-        for p in serial.tools.list_ports.comports():
-            if p.device == port_name:
-                return p.serial_number or ""
-    except Exception:
-        pass
-    return ""
-
 class PortPlotWidget(QFrame):
     def __init__(self, port_name, parent=None):
         super().__init__(parent)
@@ -857,23 +823,9 @@ class PortPlotWidget(QFrame):
             'V4.2': {'L': AlgorithmEngine('V4.2'), 'R': AlgorithmEngine('V4.2')}
         }
         
-        # 添加新的算法引擎（用于V1算法的正确实现）
-        self.algorithm_engine = AlgorithmEngineModule()
-        
-        # V1算法的数据点计数器（累计）
-        self.v1_data_count = 0
-        self.v1_count_reset = False  # 标记是否已经重置过
-        self.v1_cumulative_count = 0  # 累计数据点计数器
-        
-        # v1_tracer removed in v40 - CSV trace no longer needed
-        
         self.positive_lines = {'V1': {'L': None, 'R': None},
                                'V2': {'L': None, 'R': None},
                                'V4.2': {'L': None, 'R': None}}
-        
-        # V1和V2算法的阳性箭头标记
-        self.positive_arrows = {'V1': {'L': [], 'R': []},
-                               'V2': {'L': [], 'R': []}}
         
         self.setFrameStyle(QFrame.StyledPanel | QFrame.Sunken)
         self.setMinimumSize(480, 400)
@@ -887,10 +839,7 @@ class PortPlotWidget(QFrame):
         
         # === 标题行 ===
         title_layout = QHBoxLayout()
-        uid = _get_port_uid(self.port_name)
-        uid_tag = (" <small>[{}..]</small>").format(uid[:8]) if uid else ""
-        self.title_label = QLabel("<b>" + self.port_name + "</b>" + uid_tag)
-        self.title_label.setToolTip("COM: " + self.port_name + ("\nUID: " + uid if uid else ""))
+        self.title_label = QLabel(f"<b>{self.port_name}</b>")
         self.title_label.setFont(QFont("Arial", 12, QFont.Bold))
         
         self.status_label = QLabel("●")
@@ -963,10 +912,6 @@ class PortPlotWidget(QFrame):
         self.curve1 = self.plot.plot(pen=pg.mkPen(color=(0, 0, 255), width=1.5), name='L')
         self.curve2 = self.plot.plot(pen=pg.mkPen(color=(255, 0, 0), width=1.5), name='R')
         
-        # 添加阈值线（初始为空，后续动态添加）
-        self.threshold_lines = {}
-        self.positive_time_markers = {}
-        
         self.delta_text1 = pg.TextItem(text="ΔL=--", anchor=(1, 0), color=(0, 0, 255))
         self.delta_text2 = pg.TextItem(text="ΔR=--", anchor=(1, 1), color=(255, 0, 0))
         self.plot.addItem(self.delta_text1)
@@ -1005,9 +950,6 @@ class PortPlotWidget(QFrame):
         self.setLayout(layout)
     
     def toggle_connection(self):
-        # [V40] locked = no connect/disconnect
-        if self.is_locked:
-            return
         main = self.window()
         if main and hasattr(main, 'toggle_port_connection'):
             main.toggle_port_connection(self.port_name)
@@ -1030,15 +972,7 @@ class PortPlotWidget(QFrame):
         if excel_time is not None:
             t = excel_time  # 使用Excel数据的时间
         else:
-            # 确保时间从0开始，并按0.1min间隔对齐
-            if not hasattr(self, '_data_counter'):
-                self._data_counter = 0
-                self._start_time = time.time()
-            
-            # 计算从开始时间的相对时间，并按0.1min对齐
-            elapsed_minutes = (time.time() - self._start_time) / 60.0
-            t = round(elapsed_minutes * 10) / 10.0  # 四舍五入到0.1min
-            self._data_counter += 1
+            t = (time.time() - self.start_time) / 60.0  # 实时数据的时间
         
         # 首次接收到数据时自动锁定窗口
         if not self.has_data and not self.is_locked:
@@ -1058,88 +992,15 @@ class PortPlotWidget(QFrame):
             self.data1, self.data2 = self.data1[-2000:], self.data2[-2000:]
         
         # 处理3个算法
-        # 先更新数据计数（V1/V2共用）
-        self.v1_data_count += 1
-        self.v1_cumulative_count += 1
-        if self.v1_data_count > 40:
-            self.v1_data_count = 1
-            self.v1_count_reset = True
-        elif self.v1_data_count == 0:
-            self.v1_data_count = 1
-
-        should_judge = (self.v1_cumulative_count >= 40) and (self.v1_cumulative_count % 40 == 0)
-
-        # 添加数据点到跟踪器和算法引擎
-        temperature = 25.0
-        l_dark = 50.0
-        r_dark = 55.0
-        self.algorithm_engine.add_data_point(self.port_name + '_L', value1, t)
-        self.algorithm_engine.add_data_point(self.port_name + '_R', value2, t)
-
-        # V1 算法
-        print(f"全局调试: V1算法开始处理, 数据计数={self.v1_data_count}, 累计={self.v1_cumulative_count}, 判断={self.v1_cumulative_count >= 40 and self.v1_cumulative_count % 40 == 0}, 端口={self.port_name}, 时间={t}min")
-        if should_judge:
-            cycle_start_idx = self.v1_cumulative_count - 40
-            cycle_end_idx = self.v1_cumulative_count - 1
-            r1_v1 = self.algorithm_engine.algorithm_v1(self.port_name + '_L')
-            r2_v1 = self.algorithm_engine.algorithm_v1(self.port_name + '_R')
-            print(f"V1算法结果: L=positive={r1_v1.is_positive} time={r1_v1.positive_time}, R=positive={r2_v1.is_positive} time={r2_v1.positive_time}")
-
-            # [V40] Save V1 B-value calculations to Excel
-            try:
-                main = self.window()
-                if main and hasattr(main, 'data_saver'):
-                    main.data_saver.save_algorithm_judgment(
-                        self.port_name, self.v1_cumulative_count // 40, cycle_start_idx)
-            except Exception as e:
-                print(f"V1 save error: {e}")
-        else:
-            from algorithm_engine import AlgorithmResult
-            r1_v1 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V1")
-            r2_v1 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V1")
-        self._check_positive('V1', 'L', r1_v1)
-        self._check_positive('V1', 'R', r2_v1)
-
-        # V2 算法
-        elapsed_minutes = t
-        if should_judge:
-            r1_v2 = self.algorithm_engine.algorithm_v2(self.port_name + '_L', elapsed_minutes)
-            r2_v2 = self.algorithm_engine.algorithm_v2(self.port_name + '_R', elapsed_minutes)
-            # [V40] Save V2 judgment to Excel
-            try:
-                main = self.window()
-                if main and hasattr(main, 'data_saver'):
-                    main.data_saver.save_algo_result(self.port_name, 'V2', r1_v2.is_positive, r2_v2.is_positive)
-            except: pass
-        else:
-            r1_v2 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V2")
-            r2_v2 = AlgorithmResult(positive_time=None, is_positive=False, algorithm_name="V2")
-        self._check_positive('V2', 'L', r1_v2)
-        self._check_positive('V2', 'R', r2_v2)
-
-        # V4.2 算法（每次都判断）
-        r1_v42 = self.algorithm_engine.algorithm_v42(self.port_name + '_L')
-        r2_v42 = self.algorithm_engine.algorithm_v42(self.port_name + '_R')
-        # [V40] Save V4.2 judgment to Excel
-        try:
-            main = self.window()
-            if main and hasattr(main, 'data_saver'):
-                main.data_saver.save_algo_result(self.port_name, 'V4.2', r1_v42.is_positive, r2_v42.is_positive)
-        except: pass
-        self._check_positive('V4.2', 'L', r1_v42)
-        self._check_positive('V4.2', 'R', r2_v42)
-
+        for algo_name in ['V1', 'V2', 'V4.2']:
+            r1 = self.engines[algo_name]['L'].process(t, value1)
+            r2 = self.engines[algo_name]['R'].process(t, value2)
+            self._check_positive(algo_name, 'L', r1)
+            self._check_positive(algo_name, 'R', r2)
+        
         # 更新曲线
         x1, y1 = [d[0] for d in self.data1], [d[1] for d in self.data1]
         x2, y2 = [d[0] for d in self.data2], [d[1] for d in self.data2]
-        print(f"画图调试: {self.port_name} data1={len(self.data1)}pts, data2={len(self.data2)}pts, setting curves...")
-        
-        # 调试时间轴
-        if len(x1) > 0:
-            # [DEBUG] print(f"时间轴调试: 第一个点时间={x1[0]:.1f}min, 最后一个点时间={x1[-1]:.1f}min, 总点数={len(x1)}")
-            if len(x1) >= 2:
-                # [DEBUG] print(f"时间轴调试: 第二个点时间={x1[1]:.1f}min, 时间间隔={x1[1]-x1[0]:.1f}min")
-                pass  # [DEBUG] commented out timeline debug
         self.curve1.setData(x1, y1)
         self.curve2.setData(x2, y2)
         
@@ -1170,367 +1031,114 @@ class PortPlotWidget(QFrame):
         self._update_display()
     
     def _check_positive(self, algo_name, channel, result):
-        # 处理AlgorithmResult对象
-        if hasattr(result, 'is_positive'):
-            # AlgorithmResult对象
-            is_positive = result.is_positive
-            positive_time = result.positive_time if hasattr(result, 'positive_time') else None
-            
-            # 打印详细的算法结果信息
-            # [DEBUG] print(f"=== {algo_name} {channel} 算法详细结果 ===")
-            # [DEBUG] print(f"is_positive: {is_positive}")
-            # [DEBUG] print(f"positive_time: {positive_time}")
-            # [DEBUG] print(f"result类型: {type(result)}")
-            if hasattr(result, '__dict__'):
-                # [DEBUG] print(f"result属性: {result.__dict__}")
-            # [DEBUG] print(f"==========================================")
-                pass
-            
-        elif isinstance(result, dict):
-            # 旧的字典格式（兼容性）
-            is_positive = result.get('positive', False)
-            positive_time = result.get('positive_time')
-            # [DEBUG] print(f"调试: {algo_name} {channel} 字典结果, is_positive={is_positive}, positive_time={positive_time}")
-        else:
-            # [DEBUG] print(f"调试: {algo_name} {channel} 未知结果类型: {type(result)}")
-            return
-        
-        # [DEBUG] print(f"调试: {algo_name} {channel} 检查阳性条件: is_positive={is_positive}, positive_time={positive_time}")
-        
-        # 记录第一次阳性时间（只标识首阳，后面不再标识）
-        if is_positive and positive_time:
+        if result['positive'] and result['positive_time']:
+            pt = result['positive_time']
             line_key = 'L' if channel == 'L' else 'R'
             
-            # 检查是否已经标识过首阳
-            # [V38] Immediately update report label when positive detected
-            try:
-                lbl = self.algo_labels.get(algo_name, {}).get(line_key)
-                if lbl and positive_time:
-                    ch = "L" if channel == "L" else "R"
-                    lbl.setText("<b>%s:%.1f</b>" % (ch, positive_time))
-            except Exception:
-                pass
-            
-            if algo_name in ['V1', 'V2']:
-                # V1和V2算法使用三角箭头，只标识第一次
-                arrow_key = f"{algo_name}_{line_key}"
-                if len(self.positive_arrows[algo_name][line_key]) == 0:  # 还没有标识过
-                    self._add_positive_arrow(algo_name, channel, positive_time)
-                else:
-                    pass
-            else:
-                # V4.2算法：使用缓存的首阳时间，避免闪烁
-                if not hasattr(self, 'v42_first_positive'):
-                    self.v42_first_positive = {'L': None, 'R': None}
-                
-                # 只有在首次报阳时更新缓存和绘制线
-                if self.v42_first_positive[line_key] is None:
-                    self.v42_first_positive[line_key] = positive_time
-                    # [V38] Immediately update V4.2 label
-                    try:
-                        lbl = self.algo_labels.get("V4.2", {}).get(line_key)
-                        if lbl and positive_time:
-                            ch = "L" if channel == "L" else "R"
-                            lbl.setText("<b>%s:%.1f</b>" % (ch, positive_time))
-                    except Exception:
-                        pass
-                    print(f"调试: V4.2 {channel} 首次报阳，缓存时间={positive_time}")
-                    
-                    # 绘制阳性线
-                    if self.positive_lines[algo_name][line_key] is None:
-                        pt = positive_time
-                        print(f"调试: {algo_name} {channel} 准备绘制阳性线, 时间={pt}, line_key={line_key}")
-                        
-                        color = (0, 0, 255) if channel == 'L' else (255, 0, 0)
-                        line = InfiniteLine(pos=pt, angle=90, 
-                                           pen=pg.mkPen(color=color, width=1.5, style=Qt.DashLine))
-                        self.plot.addItem(line)
-                        self.positive_lines[algo_name][line_key] = line
-                        print(f"调试: {algo_name} {channel} 阳性线已绘制，位置={pt}")
-                else:
-                    print(f"调试: V4.2 {channel} 已有首阳时间={self.v42_first_positive[line_key]}，跳过重复绘制")
-        else:
-            # V4.2算法判定为False时，不清理阳性线（保持首阳显示）
-            if algo_name == 'V4.2':
-                print(f"调试: V4.2 {channel} 算法判定为False，保持首阳线显示")
-            print(f"调试: {algo_name} {channel} 不满足绘制条件")
-    
-    def _add_positive_arrow(self, algo_name, channel, positive_time):
-        """添加阳性三角箭头标记"""
-        line_key = 'L' if channel == 'L' else 'R'
-        
-        # 获取对应通道的数据
-        data = self.data1 if channel == 'L' else self.data2
-        if not data:
-            print(f"调试: {algo_name} {channel} 没有数据，无法添加箭头")
-            return
-        
-        # 找到最接近positive_time的数据点
-        closest_data = None
-        min_diff = float('inf')
-        for time_val, value in data:
-            diff = abs(time_val - positive_time)
-            if diff < min_diff:
-                min_diff = diff
-                closest_data = (time_val, value)
-        
-        if not closest_data:
-            print(f"调试: {algo_name} {channel} 没有找到接近的数据点")
-            return
-        
-        time_val, value = closest_data
-        
-        # 设置箭头颜色
-        color = (0, 0, 255) if channel == 'L' else (255, 0, 0)
-        
-        # 设置箭头方向和位置
-        if algo_name == 'V1':
-            # V1算法：在曲线下方，向上三角箭头
-            arrow_pos = (time_val, value - 50)  # 在数据点下方50个单位
-            arrow_symbol = 't1'  # 向上的三角箭头 (使用't1'代替'^')
-        else:  # V2算法
-            # V2算法：在曲线上方，向下三角箭头
-            arrow_pos = (time_val, value + 50)  # 在数据点上方50个单位
-            arrow_symbol = 't'  # 向下的三角箭头 (使用't'代替'v')
-        
-        # 创建箭头标记
-        arrow = pg.ScatterPlotItem(
-            [arrow_pos[0]], [arrow_pos[1]], 
-            symbol=arrow_symbol, 
-            size=15, 
-            brush=pg.mkBrush(color),
-            pen=pg.mkPen(color, width=2)
-        )
-        
-        self.plot.addItem(arrow)
-        
-        # 保存箭头引用
-        self.positive_arrows[algo_name][line_key].append(arrow)
-        
-        print(f"调试: {algo_name} {channel} 阳性箭头已添加，位置={arrow_pos}")
+            if self.positive_lines[algo_name][line_key] is None:
+                color = (0, 0, 255) if channel == 'L' else (255, 0, 0)
+                line = InfiniteLine(pos=pt, angle=90, 
+                                   pen=pg.mkPen(color=color, width=1.5, style=Qt.DashLine))
+                self.plot.addItem(line)
+                self.positive_lines[algo_name][line_key] = line
     
     def _update_display(self):
         """更新3个算法的显示"""
-        
-        # 强制清理V4.2的所有历史缓存（调试用）
-        if not hasattr(self, 'v42_force_cleared'):
-            # [DEBUG] print(f"调试: 强制清理V4.2的所有历史缓存")
-            
-            # 清理L通道
-            if hasattr(self, 'v42_first_positive') and self.v42_first_positive['L'] is not None:
-                print(f"调试: 强制清理V4.2 L 历史缓存时间{self.v42_first_positive['L']}")
-            if hasattr(self, 'v42_first_positive'):
-                self.v42_first_positive['L'] = None
-            if self.positive_lines['V4.2']['L'] is not None:
-                self.plot.removeItem(self.positive_lines['V4.2']['L'])
-                self.positive_lines['V4.2']['L'] = None
-                
-            # 清理R通道
-            if hasattr(self, 'v42_first_positive') and self.v42_first_positive['R'] is not None:
-                print(f"调试: 强制清理V4.2 R 历史缓存时间{self.v42_first_positive['R']}")
-            if hasattr(self, 'v42_first_positive'):
-                self.v42_first_positive['R'] = None
-            if self.positive_lines['V4.2']['R'] is not None:
-                self.plot.removeItem(self.positive_lines['V4.2']['R'])
-                self.positive_lines['V4.2']['R'] = None
-            
-            # 初始化V4.2缓存
-            if not hasattr(self, 'v42_first_positive'):
-                self.v42_first_positive = {'L': None, 'R': None}
-            
-            self.v42_force_cleared = True
-            print(f"调试: V4.2 强制历史缓存清理完成")
-        
         for algo_name in ['V1', 'V2', 'V4.2']:
-            # 获取阳性时间
-            l_positive_time = None
-            r_positive_time = None
+            t1 = self.engines[algo_name]['L'].positive_time
+            t2 = self.engines[algo_name]['R'].positive_time
             
-            if algo_name == 'V4.2':
-                # V4.2算法：使用缓存的首阳时间
-                if not hasattr(self, 'v42_first_positive'):
-                    self.v42_first_positive = {'L': None, 'R': None}
-                
-                # 只在第一次运行时清理阳性线和初始化缓存
-                if not hasattr(self, 'v42_cache_initialized'):
-                    print(f"调试: V4.2 首次运行，清理阳性线和初始化缓存")
-                    
-                    # 先清理阳性线
-                    if self.positive_lines[algo_name]['L'] is not None:
-                        print(f"调试: 清理V4.2 L 阳性线")
-                        self.plot.removeItem(self.positive_lines[algo_name]['L'])
-                        self.positive_lines[algo_name]['L'] = None
-                        
-                    if self.positive_lines[algo_name]['R'] is not None:
-                        print(f"调试: 清理V4.2 R 阳性线")
-                        self.plot.removeItem(self.positive_lines[algo_name]['R'])
-                        self.positive_lines[algo_name]['R'] = None
-                    
-                    # 再初始化缓存
-                    self.v42_first_positive = {'L': None, 'R': None}
-                    
-                    self.v42_cache_initialized = True
-                    print(f"调试: V4.2 首次初始化完成")
-                else:
-                    print(f"调试: V4.2 缓存已初始化，跳过清理")
-                
-                # 检查算法逻辑是否正确，如果不正确则清理缓存
-                l_positive_time = self.v42_first_positive['L']
-                r_positive_time = self.v42_first_positive['R']
-                
-                print(f"调试: V4.2 当前缓存 - L: {l_positive_time}, R: {r_positive_time}")
-                
-                # 同时检查阳性线是否存在（用于调试）
-                # [V38] Use stored positive time directly for V4.2 display
-                # (avoids reading back line position which may differ)
-                if l_positive_time is not None and l_positive_time < 5.0:
-                    print("[V38] V4.2 L time %.1f < 5.0, ignoring" % l_positive_time)
-                    self.v42_first_positive["L"] = None
-                    l_positive_time = None
-                if r_positive_time is not None and r_positive_time < 5.0:
-                    print("[V38] V4.2 R time %.1f < 5.0, ignoring" % r_positive_time)
-                    self.v42_first_positive["R"] = None
-                    r_positive_time = None
-                
-                        
-                if r_positive_time is not None and r_positive_time < 5.0:
-                    print(f"调试: V4.2 R 发现历史缓存时间{r_positive_time}，清理")
-                    self.v42_first_positive['R'] = None
-                    r_positive_time = None
-                    if self.positive_lines[algo_name]['R'] is not None:
-                        self.plot.removeItem(self.positive_lines[algo_name]['R'])
-                        self.positive_lines[algo_name]['R'] = None
-            else:
-                # V1和V2算法：使用缓存的首阳时间，避免跳变
-                if not hasattr(self, f'{algo_name}_first_positive'):
-                    # 初始化首阳时间缓存
-                    setattr(self, f'{algo_name}_first_positive', {'L': None, 'R': None})
-                
-                first_positive = getattr(self, f'{algo_name}_first_positive')
-                
-                # 使用与箭头标识相同的时间逻辑
-                # 检查是否已经有箭头标识
-                # [V38] Direct algorithm call for V1/V2 results
-                for channel in ["L", "R"]:
-                    try:
-                        current_time = self.data1[-1][0] if self.data1 else 0.0
-                        port_key = self.port_name + "_" + channel
-                        if algo_name == "V1":
-                            result = self.algorithm_engine.algorithm_v1(port_key)
-                        elif algo_name == "V2":
-                            result = self.algorithm_engine.algorithm_v2(port_key, current_time)
-                        else:
-                            continue
-                        if result and result.is_positive:
-                            first_positive[channel] = result.positive_time
-                    except Exception as e:
-                        print("[V38] %s %s algo error: %s" % (algo_name, channel, e))
-                
-                l_positive_time = first_positive['L']
-                r_positive_time = first_positive['R']
-            
-            # 格式化显示文本
-            l_text = f"L:{l_positive_time:.1f}" if l_positive_time else "L:--"
-            r_text = f"R:{r_positive_time:.1f}" if r_positive_time else "R:--"
+            l_text = f"L:{t1:.1f}" if t1 else "L:--"
+            r_text = f"R:{t2:.1f}" if t2 else "R:--"
             
             # 如果阳性，加粗显示
-            if l_positive_time:
+            if t1:
                 self.algo_labels[algo_name]['L'].setText(f"<b>{l_text}</b>")
             else:
                 self.algo_labels[algo_name]['L'].setText(l_text)
             
-            if r_positive_time:
+            if t2:
                 self.algo_labels[algo_name]['R'].setText(f"<b>{r_text}</b>")
             else:
                 self.algo_labels[algo_name]['R'].setText(r_text)
     
     def export_data(self, default_folder=None):
-        """导出数据，使用新的格式：算法结果 + 原始数据"""
+        """导出数据，使用自定义文件名+日期戳"""
         if not self.data1:
-            if not default_folder:  # 只在单独导出时显示提示
-                QMessageBox.warning(self, "提示", "没有数据")
-                return None
-
-        # [V39] Require lock for manual export - Issue 6
-        if not self.is_locked and not default_folder:
-            QMessageBox.warning(self, "\u63d0\u793a", "\u8bf7\u5148\u9501\u5b9a\u7a97\u53e3\u518d\u5bfc\u51fa\u6570\u636e")
+            QMessageBox.warning(self, "警告", "没有数据")
             return None
         
-        try:
-            # 获取主窗口的数据保存器
-            main_window = self.parent()
-            while main_window and not hasattr(main_window, 'data_saver'):
-                main_window = main_window.parent()
-            
-            if not main_window or not hasattr(main_window, 'data_saver'):
-                if not default_folder:  # 只在单独导出时显示提示
-                    QMessageBox.warning(self, "警告", "数据保存器未初始化")
-                return None
-            
-            # 获取文件名（优先使用输入框的值）
-            custom_name = self.filename_input.text().strip()
-            if custom_name:
-                # 使用用户输入的文件名
-                if not custom_name.endswith('.xlsx'):
-                    custom_name += '.xlsx'
-                default_filename = custom_name
-            else:
-                # 生成默认文件名：COM端口-时间戳
-                from datetime import datetime
-                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                default_filename = f"{self.port_name}-{timestamp}.xlsx"
-            
-            if default_folder:
-                # 批量导出模式
-                filename = f"{default_folder}/{default_filename}"
-                # 直接导出到指定位置
-                export_file = main_window.data_saver.export_results_to_file(self.port_name, filename)
-            else:
-                # 单独导出模式 - 显示文件对话框
-                filename, _ = QFileDialog.getSaveFileName(self, "导出", 
-                                                          default_filename,
-                                                          "Excel (*.xlsx)")
-                if filename:
-                    # 直接导出到用户选择的位置
-                    export_file = main_window.data_saver.export_results_to_file(self.port_name, filename)
-                else:
-                    return None
-            
-            if export_file:
-                if not default_folder:
-                    QMessageBox.information(self, "成功", f"已导出:\n{export_file}")
-                print(f"导出成功: {export_file}")
-                return export_file
-            else:
-                if not default_folder:  # 只在单独导出时显示提示
-                    QMessageBox.warning(self, "警告", "导出失败")
-                return None
+        # 获取自定义文件名（如果没有则使用串口名）
+        custom_name = self.filename_input.text().strip()
+        base_name = custom_name if custom_name else self.port_name
+        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+        default_filename = f"{base_name}_{ts}.xlsx"
+        
+        if default_folder:
+            # 批量导出模式
+            filename = f"{default_folder}/{default_filename}"
+        else:
+            # 单独导出模式
+            filename, _ = QFileDialog.getSaveFileName(self, "导出", 
+                                                      default_filename,
+                                                      "Excel (*.xlsx)")
+        
+        if filename:
+            try:
+                data = {'Time(min)': [d[0] for d in self.data1], 
+                       'Value_L': [d[1] for d in self.data1], 
+                       'Value_R': [d[1] for d in self.data2]}
                 
-        except Exception as e:
-            if not default_folder:  # 只在单独导出时显示提示
+                # 导出3个算法的数据
+                for algo_name in ['V1', 'V2', 'V4.2']:
+                    prefix = algo_name.replace('.', '')
+                    if self.engines[algo_name]['L'].history:
+                        for k in ['Delta', 'Slope', 'Correl', 'Conv']:
+                            key = f"{prefix}_L_{k}"
+                            data[key] = [h.get(k.lower()) for h in self.engines[algo_name]['L'].history]
+                    if self.engines[algo_name]['R'].history:
+                        for k in ['Delta', 'Slope', 'Correl', 'Conv']:
+                            key = f"{prefix}_R_{k}"
+                            data[key] = [h.get(k.lower()) for h in self.engines[algo_name]['R'].history]
+                
+                pd.DataFrame(data).to_excel(filename, index=False)
+                
+                if not default_folder:
+                    QMessageBox.information(self, "成功", f"已导出:\n{filename}")
+                
+                print(f"导出成功: {filename}")
+                return filename
+                
+            except Exception as e:
                 QMessageBox.critical(self, "错误", f"导出失败:\n{e}")
-            print(f"导出失败: {e}")
-            return None
+                return None
+        return None
     
     def clear_data(self, force=False):
-        # [V40] locked = no clear
+        """清除数据，如果force=True则忽略锁定"""
         if self.is_locked and not force:
+            print(f"{self.port_name}: 窗口已锁定，跳过清除")
             return False
         
-        # 清除阳性箭头标记
-        for algo_name in ['V1', 'V2']:
-            for channel in ['L', 'R']:
-                for arrow in self.positive_arrows[algo_name][channel]:
-                    self.plot.removeItem(arrow)
-                self.positive_arrows[algo_name][channel].clear()
+        self.data1, self.data2 = [], []
         
-        # 清除数据
-        self.data1.clear()
-        self.data2.clear()
+        # 重置所有算法引擎
+        for algo in ['V1', 'V2', 'V4.2']:
+            self.engines[algo]['L'].reset()
+            self.engines[algo]['R'].reset()
+        
         self.curve1.setData([], [])
         self.curve2.setData([], [])
         
-        print("所有算法状态已重置")
+        # 清除所有标记线
+        for algo_name in ['V1', 'V2', 'V4.2']:
+            for ch in ['L', 'R']:
+                if self.positive_lines[algo_name][ch]:
+                    self.plot.removeItem(self.positive_lines[algo_name][ch])
+                    self.positive_lines[algo_name][ch] = None
+        
+        self.delta_text1.setText("ΔL=--")
+        self.delta_text2.setText("ΔR=--")
         
         # 重置显示
         for algo_name in ['V1', 'V2', 'V4.2']:
@@ -1543,530 +1151,22 @@ class PortPlotWidget(QFrame):
 
     def toggle_lock(self):
         """切换锁定状态"""
-        print(f"toggle_lock被调用: {self.port_name}")
         self.is_locked = not self.is_locked
-        print(f"锁定状态: {self.is_locked}")
-        
         if self.is_locked:
             self.lock_btn.setText("🔒")
             self.lock_btn.setStyleSheet("background-color: #ff9800; color: white;")
             self.lock_btn.setToolTip("窗口已锁定，批量操作将跳过此窗口")
             # 视觉反馈：边框变色
             self.setStyleSheet("QFrame { border: 2px solid #ff9800; }")
-            # [V40] disable connect/clear/export when locked
-            self.connect_btn.setEnabled(False)
-            self.connect_btn.setStyleSheet("background-color:#e0e0e0;color:#999;border:1px solid #ccc;")
-            self.clear_btn.setEnabled(False)
-            self.clear_btn.setStyleSheet("background-color:#e0e0e0;color:#999;border:1px solid #ccc;")
-            self.export_btn.setEnabled(False)
-            self.export_btn.setStyleSheet("background-color:#e0e0e0;color:#999;border:1px solid #ccc;")
-            
-            # 自动填充文件名
-            try:
-                from datetime import datetime
-                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                default_filename = f"{self.port_name}-{timestamp}"
-                print(f"准备填充文件名: {default_filename}")
-                
-                # 直接设置文件名
-                self.filename_input.setText(default_filename)
-                self.filename_input.repaint()  # 强制重绘
-                print(f"文件名已设置: {self.filename_input.text()}")
-                print(f"{self.port_name}: 锁定并自动填充文件名: {default_filename}")
-            except Exception as e:
-                print(f"填充文件名时出错: {e}")
-                import traceback
-                traceback.print_exc()
         else:
             self.lock_btn.setText("🔓")
             self.lock_btn.setStyleSheet("")
             self.lock_btn.setToolTip("点击锁定窗口，防止批量操作清除")
             self.setStyleSheet("")
-            # [V40] re-enable buttons on unlock
-            self.connect_btn.setEnabled(True)
-            self.connect_btn.setStyleSheet("")
-            self.clear_btn.setEnabled(True)
-            self.clear_btn.setStyleSheet("")
-            self.export_btn.setEnabled(True)
-            self.export_btn.setStyleSheet("")
-            # 清空文件名输入框
-            self.filename_input.setText("")
-            self.filename_input.repaint()
-            print(f"{self.port_name}: 解锁")
+        print(f"{self.port_name}: {'锁定' if self.is_locked else '解锁'}")
         return True
 
 # ============== 主窗口 ==============
-class DataSaver:
-    """数据保存和导出管理器"""
-    
-    def __init__(self, main_window):
-        self.main_window = main_window
-        self.data_buffers = {}  # 数据缓冲区
-        self.excel_files = {}   # Excel文件对象
-        self.current_files = {} # 当前文件路径
-        self.start_times = {}   # 开始时间
-        
-    def initialize_port_data(self, port):
-        """初始化端口数据保存"""
-        if port not in self.data_buffers:
-            self.data_buffers[port] = []
-            self.start_times[port] = time.time()
-            
-            # 创建Excel文件
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"{port}_{timestamp}.xlsx"
-            filepath = os.path.join("data_output", filename)
-            
-            # 确保目录存在
-            os.makedirs("data_output", exist_ok=True)
-            
-            # 创建Excel工作簿
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = "原始数据"
-            
-            # 设置表头
-            headers = ["时间(min)", "L荧光值", "R荧光值", "温度", "L暗值", "R暗值",
-                         "L_B值", "R_B值", "L_B_avg", "R_B_avg", "L_B_stdev", "R_B_stdev",
-                         "V1_L判断", "V1_R判断", "V2_L判断", "V2_R判断", "V4.2_L判断", "V4.2_R判断", "周期"]
-            for col, header in enumerate(headers, 1):
-                ws.cell(row=1, column=col, value=header)
-            
-            # 保存文件
-            wb.save(filepath)
-            self.excel_files[port] = wb
-            self.current_files[port] = filepath
-            
-            print(f"创建数据文件: {filepath}")
-            return filepath
-        
-        return self.current_files.get(port)
-    
-    def save_data_point(self, port, left_val, right_val, temperature=None, left_dark=None, right_dark=None):
-        """保存单个数据点"""
-        try:
-            # 初始化端口数据（如果需要）
-            self.initialize_port_data(port)
-            
-            # 计算相对时间（从端口开始接收数据时计算）
-            if port in self.start_times:
-                relative_time_seconds = time.time() - self.start_times[port]
-                # 转换为分钟并按0.1分钟对齐
-                relative_time_minutes = relative_time_seconds / 60.0
-                relative_time = round(relative_time_minutes * 10) / 10.0  # 对齐到0.1分钟
-                
-                # 确保时间递增（避免重复时间戳）
-                if hasattr(self, '_last_times'):
-                    if port not in self._last_times:
-                        self._last_times[port] = -1.0
-                    
-                    # 如果当前时间与上次时间相同，增加0.1分钟
-                    if relative_time <= self._last_times[port]:
-                        relative_time = self._last_times[port] + 0.1
-                    
-                    self._last_times[port] = relative_time
-                else:
-                    self._last_times = {port: relative_time}
-            else:
-                # 如果没有开始时间，立即设置并从0开始
-                self.start_times[port] = time.time()
-                relative_time = 0.0
-                if not hasattr(self, '_last_times'):
-                    self._last_times = {}
-                self._last_times[port] = 0.0
-            
-            # 准备数据
-            data_point = [
-                relative_time,
-                left_val,
-                right_val,
-                temperature if temperature is not None else 25.0,
-                left_dark if left_dark is not None else 500,
-                right_dark if right_dark is not None else 600,
-                "", "", "", "", "", "", "",  # L_B, R_B, L_B_avg, R_B_avg, L_B_stdev, R_B_stdev (filled later)
-                "", "", "", "", "",  # V1_L, V1_R, V2_L, V2_R, V4.2_L, V4.2_R (filled later)
-                ""   # 周期
-            ]
-            
-            # 添加到缓冲区
-            self.data_buffers[port].append(data_point)
-            
-            # 调试信息
-            print(f"保存数据点 {port}: 时间={relative_time:.1f}min, L={left_val:.1f}, R={right_val:.1f}, 温度={temperature:.1f}°C")
-            
-            # 写入Excel文件
-            if port in self.excel_files:
-                wb = self.excel_files[port]
-                ws = wb.active
-                
-                # 找到下一个空行
-                next_row = ws.max_row + 1
-                
-                # 写入数据 (时间列精确到0.1分钟,避免浮点精度问题)
-                for col, value in enumerate(data_point, 1):
-                    if col == 1:  # 时间列
-                        value = round(value * 10) / 10.0  # 确保精确到0.1
-                    ws.cell(row=next_row, column=col, value=value)
-                
-                # 保存文件
-                wb.save(self.current_files[port])
-                
-            print(f"保存数据点 {port}: 时间={relative_time:.1f}s, L={left_val:.1f}, R={right_val:.1f}")
-            
-        except Exception as e:
-            print(f"保存数据点失败 {port}: {e}")
-    
-
-    def save_algorithm_judgment(self, port, cycle_num, cycle_start_idx):
-        """[V40] Calculate B values and save V1 judgment data to Excel"""
-        try:
-            if port not in self.excel_files or port not in self.data_buffers:
-                return
-            import statistics
-            wb = self.excel_files[port]
-            ws = wb.active
-            buf = self.data_buffers[port]
-            if len(buf) < 40:
-                return
-
-            # Calculate 30 B values: B_i = A_{start+10+i} - A_{start+i}
-            b_l, b_r = [], []
-            for j in range(30):
-                b_l.append(buf[cycle_start_idx + j + 10][1] - buf[cycle_start_idx + j][1])
-                b_r.append(buf[cycle_start_idx + j + 10][2] - buf[cycle_start_idx + j][2])
-
-            def group_stats(vals):
-                avgs, sds, jds = [], [], []
-                for g in range(3):
-                    grp = vals[g*10:(g+1)*10]
-                    if len(grp) == 10:
-                        avg = statistics.mean(grp)
-                        sd = statistics.stdev(grp) if len(grp) > 1 else 0
-                        if avg == 0 and sd == 0:
-                            jd = 0
-                        elif sd == 0:
-                            jd = 1 if avg > 5/3 else -1
-                        else:
-                            jd = 1 if (avg > 5/3 and avg/sd > 1/0.7) else -1
-                        avgs.append(avg); sds.append(sd); jds.append(jd)
-                return avgs, sds, jds
-
-            l_avgs, l_sds, l_jds = group_stats(b_l)
-            r_avgs, r_sds, r_jds = group_stats(b_r)
-
-            # Backfill rows: B values -> rows 11..40, group stats at rows 20,30,40
-            for j in range(30):
-                row = cycle_start_idx + j + 10 + 2  # +2 for header row 1 and 0-based index
-                if j < len(b_l):
-                    ws.cell(row=row, column=7, value=round(b_l[j], 4))
-                if j < len(b_r):
-                    ws.cell(row=row, column=8, value=round(b_r[j], 4))
-                if j % 10 == 9:
-                    gi = j // 10
-                    if gi < len(l_avgs):
-                        ws.cell(row=row, column=9, value=round(l_avgs[gi], 4))
-                        ws.cell(row=row, column=11, value=round(l_sds[gi], 4))
-                        ws.cell(row=row, column=13, value=l_jds[gi])
-                    if gi < len(r_avgs):
-                        ws.cell(row=row, column=10, value=round(r_avgs[gi], 4))
-                        ws.cell(row=row, column=12, value=round(r_sds[gi], 4))
-                        ws.cell(row=row, column=14, value=r_jds[gi])
-                    ws.cell(row=row, column=19, value=cycle_num)
-
-            wb.save(self.current_files[port])
-        except Exception as e:
-            print(f"save_algorithm_judgment error {port}: {e}")
-
-    def save_algo_result(self, port, algo_name, l_positive, r_positive):
-        """[V40] Save V2/V4.2 judgment to last data row"""
-        try:
-            if port not in self.excel_files:
-                return
-            wb = self.excel_files[port]
-            ws = wb.active
-            col_map = {"V2": (15, 16), "V4.2": (17, 18)}
-            if algo_name in col_map:
-                lc, rc = col_map[algo_name]
-                last = ws.max_row
-                if last >= 2:
-                    ws.cell(row=last, column=lc, value=1 if l_positive else -1)
-                    ws.cell(row=last, column=rc, value=1 if r_positive else -1)
-                wb.save(self.current_files[port])
-        except Exception as e:
-            print(f"save_algo_result error {port} {algo_name}: {e}")
-
-    def export_results_to_file(self, port, target_filepath):
-        """导出结果文件到指定路径"""
-        try:
-            if port not in self.current_files:
-                print(f"端口 {port} 没有数据文件")
-                return None
-            
-            # 获取端口窗口的算法引擎
-            port_widget = None
-            if hasattr(self.main_window, 'port_widgets') and port in self.main_window.port_widgets:
-                port_widget = self.main_window.port_widgets[port]
-            
-            if not port_widget:
-                print(f"找不到端口 {port} 的窗口组件")
-                return None
-            
-            # 确保目录存在
-            os.makedirs(os.path.dirname(target_filepath), exist_ok=True)
-            
-            # 创建导出工作簿
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = "算法结果"
-            
-            # 获取V1、V2、V4.2结果
-            v1_result = None
-            v2_result = None
-            v42_result = None
-            
-            try:
-                # 从端口窗口获取算法结果
-                if 'V1' in port_widget.engines:
-                    v1_engine_L = port_widget.engines['V1']['L']
-                    v1_engine_R = port_widget.engines['V1']['R']
-                    if v1_engine_L.history:
-                        v1_result = type('Result', (), {
-                            'timestamp': v1_engine_L.history[-1].get('timestamp', 0),
-                            'is_positive': v1_engine_L.history[-1].get('positive', False),
-                            'confidence': v1_engine_L.history[-1].get('confidence', 0),
-                            'details': v1_engine_L.history[-1]
-                        })()
-                
-                if 'V2' in port_widget.engines:
-                    v2_engine_L = port_widget.engines['V2']['L']
-                    v2_engine_R = port_widget.engines['V2']['R']
-                    if v2_engine_L.history:
-                        v2_result = type('Result', (), {
-                            'timestamp': v2_engine_L.history[-1].get('timestamp', 0),
-                            'is_positive': v2_engine_L.history[-1].get('positive', False),
-                            'confidence': v2_engine_L.history[-1].get('confidence', 0),
-                            'details': v2_engine_L.history[-1]
-                        })()
-                
-                if 'V4.2' in port_widget.engines:
-                    v42_engine_L = port_widget.engines['V4.2']['L']
-                    v42_engine_R = port_widget.engines['V4.2']['R']
-                    if v42_engine_L.history:
-                        v42_result = type('Result', (), {
-                            'timestamp': v42_engine_L.history[-1].get('timestamp', 0),
-                            'is_positive': v42_engine_L.history[-1].get('positive', False),
-                            'confidence': v42_engine_L.history[-1].get('confidence', 0),
-                            'details': v42_engine_L.history[-1]
-                        })()
-                
-            except Exception as e:
-                print(f"获取算法结果失败: {e}")
-            
-            # 写入算法结果表头
-            headers = ["算法", "报阳时间", "是否阳性", "置信度", "ΔL值", "ΔR值"]
-            for col, header in enumerate(headers, 1):
-                ws.cell(row=1, column=col, value=header)
-            
-            # 写入算法结果
-            results = [
-                ("V1", v1_result),
-                ("V2", v2_result), 
-                ("V4.2", v42_result)
-            ]
-            
-            for row, (algo_name, result) in enumerate(results, 2):
-                if result:
-                    ws.cell(row=row, column=1, value=algo_name)
-                    ws.cell(row=row, column=2, value=f"{result.positive_time:.1f}")
-                    ws.cell(row=row, column=3, value="是" if result.is_positive else "否")
-                    ws.cell(row=row, column=4, value=f"{result.confidence:.3f}")
-                    
-                    # 计算ΔL和ΔR值（如果有初始值）
-                    delta_l = result.details.get('delta_l', 'N/A')
-                    delta_r = result.details.get('delta_r', 'N/A')
-                    ws.cell(row=row, column=5, value=delta_l)
-                    ws.cell(row=row, column=6, value=delta_r)
-                else:
-                    ws.cell(row=row, column=1, value=algo_name)
-                    ws.cell(row=row, column=2, value="N/A")
-                    ws.cell(row=row, column=3, value="否")
-                    ws.cell(row=row, column=4, value="0.000")
-                    ws.cell(row=row, column=5, value="N/A")
-                    ws.cell(row=row, column=6, value="N/A")
-            
-            # 添加空行
-            empty_row = ws.max_row + 2
-            
-            # 写入原始数据表头
-            original_headers = ["时间(min)", "L荧光值", "R荧光值", "温度", "L暗值", "R暗值",
-                                 "L_B值", "R_B值", "L_B_avg", "R_B_avg", "L_B_stdev", "R_B_stdev",
-                                 "V1_L判断", "V1_R判断", "V2_L判断", "V2_R判断", "V4.2_L判断", "V4.2_R判断", "周期"]
-            for col, header in enumerate(original_headers, 1):
-                ws.cell(row=empty_row, column=col, value=header)
-            
-            # 写入原始数据
-            if port in self.data_buffers:
-                for data_point in self.data_buffers[port]:
-                    empty_row += 1
-                    for col, value in enumerate(data_point, 1):
-                        ws.cell(row=empty_row, column=col, value=value)
-            
-            # 保存导出文件到指定路径
-            wb.save(target_filepath)
-            print(f"导出结果文件: {target_filepath}")
-            return target_filepath
-            
-        except Exception as e:
-            print(f"导出结果失败: {e}")
-            import traceback
-            traceback.print_exc()
-            return None
-    
-    def export_results(self, port):
-        """导出结果文件（包含算法结果和原始数据）"""
-        try:
-            if port not in self.current_files:
-                print(f"端口 {port} 没有数据文件")
-                return None
-            
-            # 获取端口窗口的算法引擎
-            port_widget = None
-            if hasattr(self.main_window, 'port_widgets') and port in self.main_window.port_widgets:
-                port_widget = self.main_window.port_widgets[port]
-            
-            if not port_widget:
-                print(f"找不到端口 {port} 的窗口组件")
-                return None
-            
-            # 创建导出文件
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            export_filename = f"{port}_export_{timestamp}.xlsx"
-            export_filepath = os.path.join("data_output", export_filename)
-            
-            # 确保目录存在
-            os.makedirs("data_output", exist_ok=True)
-            
-            # 创建导出工作簿
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = "算法结果"
-            
-            # 获取V1、V2、V4.2结果
-            v1_result = None
-            v2_result = None
-            v42_result = None
-            
-            try:
-                # 从端口窗口获取算法结果
-                if 'V1' in port_widget.engines:
-                    v1_engine_L = port_widget.engines['V1']['L']
-                    v1_engine_R = port_widget.engines['V1']['R']
-                    if v1_engine_L.history:
-                        v1_result = type('Result', (), {
-                            'timestamp': v1_engine_L.history[-1].get('timestamp', 0),
-                            'is_positive': v1_engine_L.history[-1].get('positive', False),
-                            'confidence': v1_engine_L.history[-1].get('confidence', 0),
-                            'details': v1_engine_L.history[-1]
-                        })()
-                
-                if 'V2' in port_widget.engines:
-                    v2_engine_L = port_widget.engines['V2']['L']
-                    v2_engine_R = port_widget.engines['V2']['R']
-                    if v2_engine_L.history:
-                        v2_result = type('Result', (), {
-                            'timestamp': v2_engine_L.history[-1].get('timestamp', 0),
-                            'is_positive': v2_engine_L.history[-1].get('positive', False),
-                            'confidence': v2_engine_L.history[-1].get('confidence', 0),
-                            'details': v2_engine_L.history[-1]
-                        })()
-                
-                if 'V4.2' in port_widget.engines:
-                    v42_engine_L = port_widget.engines['V4.2']['L']
-                    v42_engine_R = port_widget.engines['V4.2']['R']
-                    if v42_engine_L.history:
-                        v42_result = type('Result', (), {
-                            'timestamp': v42_engine_L.history[-1].get('timestamp', 0),
-                            'is_positive': v42_engine_L.history[-1].get('positive', False),
-                            'confidence': v42_engine_L.history[-1].get('confidence', 0),
-                            'details': v42_engine_L.history[-1]
-                        })()
-                
-            except Exception as e:
-                print(f"获取算法结果失败: {e}")
-            
-            # 写入算法结果表头
-            headers = ["算法", "报阳时间", "是否阳性", "置信度", "ΔL值", "ΔR值"]
-            for col, header in enumerate(headers, 1):
-                ws.cell(row=1, column=col, value=header)
-            
-            # 写入算法结果
-            results = [
-                ("V1", v1_result),
-                ("V2", v2_result), 
-                ("V4.2", v42_result)
-            ]
-            
-            for row, (algo_name, result) in enumerate(results, 2):
-                if result:
-                    ws.cell(row=row, column=1, value=algo_name)
-                    ws.cell(row=row, column=2, value=f"{result.positive_time:.1f}")
-                    ws.cell(row=row, column=3, value="是" if result.is_positive else "否")
-                    ws.cell(row=row, column=4, value=f"{result.confidence:.3f}")
-                    
-                    # 计算ΔL和ΔR值（如果有初始值）
-                    delta_l = result.details.get('delta_l', 'N/A')
-                    delta_r = result.details.get('delta_r', 'N/A')
-                    ws.cell(row=row, column=5, value=delta_l)
-                    ws.cell(row=row, column=6, value=delta_r)
-                else:
-                    ws.cell(row=row, column=1, value=algo_name)
-                    ws.cell(row=row, column=2, value="N/A")
-                    ws.cell(row=row, column=3, value="否")
-                    ws.cell(row=row, column=4, value="0.000")
-                    ws.cell(row=row, column=5, value="N/A")
-                    ws.cell(row=row, column=6, value="N/A")
-            
-            # 添加空行
-            empty_row = ws.max_row + 2
-            
-            # 写入原始数据表头
-            original_headers = ["时间(min)", "L荧光值", "R荧光值", "温度", "L暗值", "R暗值",
-                                 "L_B值", "R_B值", "L_B_avg", "R_B_avg", "L_B_stdev", "R_B_stdev",
-                                 "V1_L判断", "V1_R判断", "V2_L判断", "V2_R判断", "V4.2_L判断", "V4.2_R判断", "周期"]
-            for col, header in enumerate(original_headers, 1):
-                ws.cell(row=empty_row, column=col, value=header)
-            
-            # 写入原始数据
-            if port in self.data_buffers:
-                for data_point in self.data_buffers[port]:
-                    empty_row += 1
-                    for col, value in enumerate(data_point, 1):
-                        ws.cell(row=empty_row, column=col, value=value)
-            
-            # 保存导出文件
-            wb.save(export_filepath)
-            print(f"导出结果文件: {export_filepath}")
-            return export_filepath
-            
-        except Exception as e:
-            print(f"导出结果失败: {e}")
-            import traceback
-            traceback.print_exc()
-            return None
-    
-    def close_all_files(self):
-        """关闭所有Excel文件"""
-        try:
-            for port, wb in self.excel_files.items():
-                wb.save(self.current_files[port])
-                print(f"关闭数据文件: {self.current_files[port]}")
-            
-            self.excel_files.clear()
-            self.current_files.clear()
-            
-        except Exception as e:
-            print(f"关闭文件失败: {e}")
-
 class ResearchMonitor(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -2077,18 +1177,8 @@ class ResearchMonitor(QMainWindow):
         self.current_page = 0
         self.available_ports = []
         self.is_mock_mode = False
-        self.all_ports = []  # Populated by scan_ports_async
-        self.data_emit_interval = 0.01  # 10ms固定刷新间隔
-        
-        # 数据保存相关变量
-        self.data_buffers = {}  # 每个端口的数据缓冲区
-        self.excel_files = {}   # 每个端口的Excel文件对象
-        self.current_data_files = {}  # 当前数据文件路径
-        self.start_times = {}   # 每个端口的开始时间
-        
-        # 初始化数据保存器
-        self.data_saver = DataSaver(self)
-        
+        self.all_ports = [f"COM{i}" for i in range(1, 20)]
+        self.data_emit_interval = 3.0  # 默认3秒发射间隔
         self.setup_ui()
         # 延迟扫描，避免启动卡死
         QTimer.singleShot(100, self.delayed_init)
@@ -2136,6 +1226,48 @@ class ResearchMonitor(QMainWindow):
         self.baud_combo.setCurrentText('115200')
         bl.addWidget(self.baud_combo)
         sl.addLayout(bl)
+        
+        # 数据刷新速度控制
+        speed_layout = QVBoxLayout()
+        speed_label = QLabel("数据刷新速度:")
+        speed_label.setFont(QFont("Arial", 9, QFont.Bold))
+        speed_layout.addWidget(speed_label)
+        
+        # 速度输入框
+        speed_input_layout = QHBoxLayout()
+        self.speed_input = QLineEdit("3000")  # 默认3000ms
+        self.speed_input.setMaximumWidth(80)
+        self.speed_input.textChanged.connect(self.update_speed_from_input)
+        speed_input_layout.addWidget(self.speed_input)
+        
+        ms_label = QLabel("ms")
+        speed_input_layout.addWidget(ms_label)
+        speed_input_layout.addStretch()
+        
+        speed_layout.addLayout(speed_input_layout)
+        
+        # 速度显示标签
+        self.speed_display = QLabel("当前: 3.0 秒")
+        self.speed_display.setStyleSheet("color: #2196F3; font-size: 10px;")
+        speed_layout.addWidget(self.speed_display)
+        
+        # 速度说明
+        speed_desc = QLabel("范围: 100ms - 30000ms")
+        speed_desc.setStyleSheet("color: gray; font-size: 8px;")
+        speed_layout.addWidget(speed_desc)
+        
+        # 速度说明
+        speed_note = QLabel("注: 只影响显示刷新率")
+        speed_note.setStyleSheet("color: orange; font-size: 8px;")
+        speed_layout.addWidget(speed_note)
+        
+        # 应用按钮
+        apply_btn = QPushButton("应用速度")
+        apply_btn.setMaximumWidth(80)
+        apply_btn.clicked.connect(self.apply_speed_setting)
+        speed_layout.addWidget(apply_btn)
+        
+        sl.addLayout(speed_layout)
         
         # Excel数据导入控制
         excel_layout = QVBoxLayout()
@@ -2205,19 +1337,6 @@ class ResearchMonitor(QMainWindow):
         self.scan_btn = QPushButton("扫描串口")
         self.scan_btn.clicked.connect(self.scan_ports)
         sl.addWidget(self.scan_btn)
-
-        # Manual port entry
-        port_entry_layout = QHBoxLayout()
-        port_entry_layout.addWidget(QLabel("添加端口:"))
-        self.manual_port_input = QLineEdit()
-        self.manual_port_input.setPlaceholderText("如 COM257")
-        self.manual_port_input.setMaximumWidth(100)
-        port_entry_layout.addWidget(self.manual_port_input)
-        add_port_btn = QPushButton("添加")
-        add_port_btn.setMaximumWidth(40)
-        add_port_btn.clicked.connect(self.add_manual_port)
-        port_entry_layout.addWidget(add_port_btn)
-        sl.addLayout(port_entry_layout)
         sg.setLayout(sl)
         ll.addWidget(sg)
         
@@ -2230,14 +1349,14 @@ class ResearchMonitor(QMainWindow):
         self.disconn_all = QPushButton("一键断开所有")
         self.disconn_all.setStyleSheet("background-color: #f44336; color: white;")
         self.disconn_all.clicked.connect(self.disconnect_all)
-        self.btn_unlock_all = QPushButton("一键解锁所有")
-        self.btn_unlock_all.setStyleSheet("background-color: #FF9800; color: white;")
-        self.btn_unlock_all.clicked.connect(self.unlock_all)
+        self.exp_all = QPushButton("一键导出所有")
+        self.exp_all.setStyleSheet("background-color: #2196F3; color: white;")
+        self.exp_all.clicked.connect(self.export_all)
         self.clr_all = QPushButton("一键清除所有")
         self.clr_all.clicked.connect(self.clear_all)
         bl2.addWidget(self.conn_all)
         bl2.addWidget(self.disconn_all)
-        bl2.addWidget(self.btn_unlock_all)
+        bl2.addWidget(self.exp_all)
         bl2.addWidget(self.clr_all)
         bg.setLayout(bl2)
         ll.addWidget(bg)
@@ -2289,11 +1408,6 @@ class ResearchMonitor(QMainWindow):
         self.grid_container = QWidget()
         self.grid = QGridLayout()
         self.grid.setSpacing(8)
-        # 让网格中的窗口跟随主窗口缩放
-        for r in range(2):
-            self.grid.setRowStretch(r, 1)
-        for c in range(3):
-            self.grid.setColumnStretch(c, 1)
         self.grid_container.setLayout(self.grid)
         rl.addWidget(self.grid_container)
         right.setLayout(rl)
@@ -2302,7 +1416,7 @@ class ResearchMonitor(QMainWindow):
         main_layout.addWidget(right, 1)
         central.setLayout(main_layout)
         
-        self.setWindowTitle("PocketMon v4.0")
+        self.setWindowTitle("Pocket CT v3.3 (修复版)")
         self.resize(1600, 1000)
     
     def toggle_mock_mode(self, state):
@@ -2312,9 +1426,52 @@ class ResearchMonitor(QMainWindow):
         else:
             self.disconnect_all()
     
-
-
-
+    def update_speed_from_input(self, text):
+        """从输入框更新速度显示"""
+        try:
+            ms = int(text)
+            if 100 <= ms <= 30000:  # 验证范围
+                seconds = ms / 1000.0
+                self.speed_display.setText(f"当前: {seconds:.1f} 秒")
+            else:
+                self.speed_display.setText("超出范围!")
+        except ValueError:
+            self.speed_display.setText("无效输入!")
+    
+    def apply_speed_setting(self):
+        """应用速度设置 - 只对DEMO模式生效"""
+        try:
+            ms = int(self.speed_input.text())
+            if 100 <= ms <= 30000:
+                seconds = ms / 1000.0
+                
+                # 只更新DEMO模式的线程速度
+                demo_threads_updated = 0
+                for port, thread in self.mock_threads.items():
+                    if hasattr(thread, 'demo_mode') and thread.demo_mode:
+                        thread.set_demo_speed(seconds)
+                        demo_threads_updated += 1
+                
+                if demo_threads_updated > 0:
+                    print(f"✅ DEMO模式速度已更新: {ms}ms ({seconds:.1f}秒)")
+                    print(f"📊 更新了 {demo_threads_updated} 个DEMO线程")
+                else:
+                    print(f"ℹ️  当前没有DEMO模式线程，速度设置暂不生效")
+                    print(f"💡 提示: 请选择DEMO模式导入Excel数据以使用速度控制")
+                
+                # 更新显示
+                self.data_emit_interval = seconds
+            else:
+                print("❌ 速度值超出范围，请输入100-30000ms")
+        except ValueError:
+            print("❌ 无效的速度值，请输入数字")
+    
+    def update_mock_threads_speed(self):
+        """更新所有模拟线程的数据发射速度"""
+        for thread in self.mock_threads.values():
+            if hasattr(thread, 'emit_interval'):
+                thread.emit_interval = self.data_emit_interval
+    
     def browse_excel_file(self):
         """浏览Excel文件"""
         file_path, _ = QFileDialog.getOpenFileName(
@@ -2464,17 +1621,8 @@ class ResearchMonitor(QMainWindow):
     def on_mock_data(self, port, v1, v2, excel_time=None):
         # 模拟完整数据格式：(1078,1276,43.0,520,456) -> v1=左孔荧光, v2=右孔荧光
         # 生成模拟的完整5列数据用于显示
-        temperature = random.uniform(40, 50)
-        left_dark = random.randint(500, 600)
-        right_dark = random.randint(450, 550)
-        full_data = f"({int(v1)},{int(v2)},{temperature:.1f},{left_dark},{right_dark})"
+        full_data = f"({int(v1)},{int(v2)},{random.uniform(40,50):.1f},{random.randint(500,600)},{random.randint(450,550)})"
         print(f"接收Excel数据: {port} -> 完整格式: {full_data} -> 作图数据: 左孔={v1:.1f}, 右孔={v2:.1f}")
-        
-        # 保存数据到Excel文件
-        try:
-            self.data_saver.save_data_point(port, v1, v2, temperature, left_dark, right_dark)
-        except Exception as e:
-            print(f"保存数据失败: {e}")
         
         # 模拟模式下，直接发送数据到窗口，不需要连接状态检查
         if port in self.port_widgets:
@@ -2485,243 +1633,77 @@ class ResearchMonitor(QMainWindow):
                 self.port_widgets[port].set_connected(True, is_real=False)
                 print(f"设置窗口连接状态: {port} -> 已连接")
         else:
-            print(f"窗口不存在: {port}，创建新窗口")
+            print(f"窗口不存在: {port}")
+            # 如果窗口不存在，创建一个
+            print(f"创建新窗口: {port}")
             w = PortPlotWidget(port)
             self.port_widgets[port] = w
-            pos = self.grid.count()
-            row, col = pos // 3, pos % 3
-            self.grid.addWidget(w, row, col)
-            w.show()
-            if port not in self.all_ports:
-                self.all_ports.append(port)
-            self.excel_port_combo.addItem(port)
-            print(f"新窗口已创建: {port} 位置({row}, {col})")
+            # 添加到当前页面
+            current_ports = [f"COM{i}" for i in range(4 + self.current_page * 3, 7 + self.current_page * 3)]
+            if port in current_ports:
+                row, col = current_ports.index(port) // 3, current_ports.index(port) % 3
+                self.grid.addWidget(w, row, col)
+                w.show()
+                print(f"窗口已添加到网格: {port} 位置({row}, {col})")
+            
+            # 发送数据到新窗口
             w.add_data(v1, v2, excel_time)
             w.set_connected(True, is_real=False)
             print(f"新窗口已设置连接状态: {port}")
     
     def show_default_grid(self):
-        """显示默认的6个窗口（未激活状态）- 动态端口"""
-        import serial.tools.list_ports
-        scanned_ports = [port.device for port in serial.tools.list_ports.comports()]
-
-        # 动态构建端口列表：扫描到的端口优先，补齐到至少6个
-        all_display = list(scanned_ports)
-        com_num = 1
-        while len(all_display) < 6:
-            candidate = f"COM{com_num}"
-            if candidate not in all_display:
-                all_display.append(candidate)
-            com_num += 1
-
-        self.all_ports = all_display
-        self.available_ports = list(scanned_ports)
-        available_ports = scanned_ports
-
-        print(f"扫描到端口: {available_ports}")
-        print(f"显示端口: {all_display}")
-
-        # 清除旧网格
-        while self.grid.count():
-            item = self.grid.takeAt(0)
-            widget = item.widget()
-            if widget:
-                widget.setParent(None)
-
-        # 创建窗口
-        for i, port in enumerate(all_display):
-            w = PortPlotWidget(port)
-            self.port_widgets[port] = w
-
-            if port in available_ports:
-                print(f"端口 {port} 可用，设置为正常状态")
-                w.lock_btn.setEnabled(True)
-                w.lock_btn.setStyleSheet("")
-            else:
-                print(f"端口 {port} 不可用，保持灰色状态")
-                w.setStyleSheet("QFrame { background-color: #f5f5f5; border: 1px solid #ddd; }")
-                w.status_label.setStyleSheet("color: #999999;")
-                w.connect_btn.setEnabled(False)
-                w.connect_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                w.export_btn.setEnabled(False)
-                w.export_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                w.clear_btn.setEnabled(False)
-                w.clear_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                w.lock_btn.setEnabled(False)
-                w.lock_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                w.filename_input.setEnabled(False)
-                w.filename_input.setStyleSheet("background-color: #f0f0f0; color: #999999; border: 1px solid #ccc;")
-                w.title_label.setStyleSheet("color: #999999;")
-                w.plot.setBackground('#f0f0f0')
-                w.plot.setEnabled(False)
-                for algo_name in ['V1', 'V2', 'V4.2']:
-                    for channel in ['L', 'R']:
-                        if hasattr(w.algo_labels[algo_name], channel):
-                            w.algo_labels[algo_name][channel].setStyleSheet("color: #999999; font-size: 8px;")
-
+        """显示默认的6个窗口（未激活状态）"""
+        # 默认显示COM4-COM9的窗口
+        default_ports = ['COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9']
+        for i, port in enumerate(default_ports):
             row, col = i // 3, i % 3
-            self.grid.addWidget(w, row, col)
-            w.show()
-
-        # 更新端口选择下拉框
-        self.excel_port_combo.clear()
-        for port in all_display:
-            self.excel_port_combo.addItem(port)
-
-        # 设置分页
-        self.page_ports = [all_display[:6]]
-        self.current_page = 0
-        print(f"布局已显示，可用端口: {available_ports}")
-
-    def _rebuild_port_pages(self):
-        """根据self.all_ports重建页面布局"""
-        available = [p for p in self.all_ports if p in self.available_ports]
-        unavailable = [p for p in self.all_ports if p not in self.available_ports]
-        # [V39] Sort unavailable: locked/data first, then empty - Issue 1
-        unavailable_with_data = [p for p in unavailable if p in self.port_widgets and (self.port_widgets[p].is_locked or self.port_widgets[p].has_data)]
-        unavailable_empty = [p for p in unavailable if p not in unavailable_with_data]
-        # [V39] Smart sort: available-with-data first, then available-empty, then unavailable
-        available_active = [p for p in available if p in self.port_widgets and (self.port_widgets[p].has_data or self.port_widgets[p].is_connected)]
-        available_idle = [p for p in available if p not in available_active]
-        unavailable_locked = [p for p in unavailable if p in self.port_widgets and self.port_widgets[p].is_locked]
-        unavailable_rest = [p for p in unavailable if p not in unavailable_locked]
-        prioritized = available_active + available_idle + unavailable_locked + unavailable_rest
-
-        self.page_ports = []
-        for i in range(0, len(prioritized), 6):
-            self.page_ports.append(prioritized[i:i+6])
-        if not self.page_ports:
-            self.page_ports = [[]]
-
-        # 确保所有端口都有widget
-        for port in self.all_ports:
             if port not in self.port_widgets:
                 w = PortPlotWidget(port)
                 self.port_widgets[port] = w
-
-        self.current_page = 0
-        self.update_grid()
-
-    def add_manual_port(self):
-        port_name = self.manual_port_input.text().strip().upper()
-        if not port_name.startswith('COM'):
-            port_name = 'COM' + port_name
-        if port_name in self.all_ports:
-            QMessageBox.information(self, "提示", f"{port_name} 已在列表中")
-            return
-        if port_name in self.available_ports:
-            QMessageBox.information(self, "提示", f"{port_name} 已扫描到")
-            return
-        self.all_ports.append(port_name)
-        self._rebuild_port_pages()
-        self.manual_port_input.clear()
-        QMessageBox.information(self, "添加", f"已添加 {port_name}")
-
+            w = self.port_widgets[port]
+            w.show()
+            self.grid.addWidget(w, row, col)
+        self.page_lbl.setText("第 1 / 1 页")
+        print("默认6个窗口已显示")
+    
     def scan_ports_async(self):
-        """扫描可用串口,可用端口前置"""
-        print("开始扫描端口...")
+        """异步扫描串口，避免阻塞UI"""
+        print("正在扫描串口...")
         self.available_ports = []
-
+        
         if not self.is_mock_mode:
             try:
+                # 使用较短的超时，避免阻塞
                 ports = list(serial.tools.list_ports.comports())
                 for p in ports:
                     self.available_ports.append(p.device)
             except Exception as e:
-                print(f"扫描错误: {e}")
+                print(f"扫描串口出错: {e}")
         else:
             self.available_ports = ['COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9']
-
-        # 动态构建all_ports: 合并扫描到的端口和之前已知的端口
-        combined = list(set(self.available_ports + self.all_ports))
-        self.all_ports = combined if combined else list(self.available_ports)
-
-        # 构建优先列表: 可用在前,不可用在后
-        available = [p for p in self.all_ports if p in self.available_ports]
-        unavailable = [p for p in self.all_ports if p not in self.available_ports]
-        # [V39] Smart sort
-        available_active = [p for p in available if p in self.port_widgets and (self.port_widgets[p].has_data or self.port_widgets[p].is_connected)]
-        available_idle = [p for p in available if p not in available_active]
-        unavail_locked = [p for p in unavailable if p in self.port_widgets and self.port_widgets[p].is_locked]
-        unavail_rest = [p for p in unavailable if p not in unavail_locked]
-        prioritized = available_active + available_idle + unavail_locked + unavail_rest
-
+        
+        print(f"扫描完成: {self.available_ports}")
+        
+        # 创建分页
         self.page_ports = []
-        for i in range(0, len(prioritized), 6):
-            self.page_ports.append(prioritized[i:i+6])
+        for i in range(0, len(self.available_ports), 6):
+            self.page_ports.append(self.available_ports[i:i+6])
+        
         if not self.page_ports:
             self.page_ports = [[]]
-
+        
         # 更新可用端口显示
         if self.available_ports:
             self.avail_lbl.setText(f"{', '.join(self.available_ports)}")
         else:
-            self.avail_lbl.setText("未检测到可用串口")
-
-        # 创建/更新所有端口的控件
-        for port in self.all_ports:
-            if port not in self.port_widgets:
-                w = PortPlotWidget(port)
-                self.port_widgets[port] = w
-            else:
-                w = self.port_widgets[port]
-
-            # [V39] Skip locked ports entirely during scan refresh
-            if w.is_locked:
-                continue
-
-            if port in self.available_ports:
-                # Available: restore normal appearance
-                w.setStyleSheet("")
-                w.connect_btn.setEnabled(True)
-                w.connect_btn.setStyleSheet("")
-                w.export_btn.setEnabled(True)
-                w.export_btn.setStyleSheet("")
-                w.clear_btn.setEnabled(True)
-                w.clear_btn.setStyleSheet("")
-                w.lock_btn.setEnabled(True)
-                w.lock_btn.setStyleSheet("")
-                w.filename_input.setEnabled(True)
-                w.filename_input.setStyleSheet("")
-                w.title_label.setStyleSheet("")
-                w.plot.setBackground("w")
-                w.plot.setEnabled(True)
-                if not w.is_connected:
-                    w.status_label.setText("待连接")
-                    w.status_label.setStyleSheet("color: gray;")
-                    w.status_label.setToolTip("")
-            else:
-                # Unavailable: grey out, but ONLY if not connected
-                if not w.is_connected:
-                    w.setStyleSheet("QFrame { background-color: #f5f5f5; border: 1px solid #ddd; }")
-                    w.status_label.setStyleSheet("color: #999999;")
-                    w.connect_btn.setEnabled(False)
-                    w.connect_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                    w.export_btn.setEnabled(False)
-                    w.export_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                    w.clear_btn.setEnabled(False)
-                    w.clear_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                    w.lock_btn.setEnabled(False)
-                    w.lock_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-                    w.filename_input.setEnabled(False)
-                    w.filename_input.setStyleSheet("background-color: #f0f0f0; color: #999999; border: 1px solid #ccc;")
-                    w.title_label.setStyleSheet("color: #999999;")
-                    w.plot.setBackground("#f0f0f0")
-                    w.plot.setEnabled(False)
-                    w.status_label.setText("离线")
-                    w.status_label.setStyleSheet("color: #999999;")
-
-
-        # [V39] Keep current page
-        if self.current_page >= len(self.page_ports):
-            self.current_page = max(0, len(self.page_ports) - 1)
-        self.update_grid()
+            self.avail_lbl.setText("无真实串口，请启用模拟模式")
+        
         self.update_stats()
     
     def scan_ports(self):
         """手动扫描按钮调用"""
         self.scan_ports_async()
-        QMessageBox.information(self, "扫描完成", f"发现 {len(self.available_ports)} 个串口\n可用端口已前置到前面页面")
+        QMessageBox.information(self, "扫描完成", f"发现 {len(self.available_ports)} 个串口")
     
     def update_grid(self):
         for i in reversed(range(self.grid.count())):
@@ -2751,9 +1733,6 @@ class ResearchMonitor(QMainWindow):
         self.page_lbl.setText(f"第 {self.current_page + 1} / {len(self.page_ports)} 页")
     
     def toggle_port_connection(self, port):
-        # [V40] locked = no connect/disconnect
-        if port in self.port_widgets and self.port_widgets[port].is_locked:
-            return
         if self.is_mock_mode:
             if port in self.port_widgets:
                 w = self.port_widgets[port]
@@ -2774,108 +1753,42 @@ class ResearchMonitor(QMainWindow):
         if port in self.serial_threads:
             return
         try:
-            # 尝试多种波特率连接
-            baudrates = [115200, 9600, 19200, 38400, 57600]
-            connected = False
-            
-            for baudrate in baudrates:
-                try:
-                    test = serial.Serial(port=port, baudrate=baudrate, timeout=1)
-                    test.close()
-                    print(f"端口 {port} 在 {baudrate} 波特率下连接成功")
-                    connected = True
-                    break
-                except Exception as e:
-                    print(f"端口 {port} 在 {baudrate} 波特率下连接失败: {e}")
-                    continue
-            
-            if not connected:
-                print(f"端口 {port} 在所有波特率下都连接失败")
+            try:
+                test = serial.Serial(port=port, baudrate=int(self.baud_combo.currentText()), timeout=1)
+                test.close()
+            except:
                 if port in self.port_widgets:
                     self.port_widgets[port].status_label.setText("✗")
-                    self.port_widgets[port].status_label.setStyleSheet("color: red;")
+                    self.port_widgets[port].status_label.setStyleSheet("color: orange;")
                 return
             
-            # 重置端口开始时间，确保从0开始计算
-            if hasattr(self, 'data_saver'):
-                self.data_saver.start_times[port] = time.time()
-                print(f"重置端口 {port} 开始时间")
-            
-            # 使用成功的波特率创建线程
-            t = SerialReaderThread(port, baudrate)
+            t = SerialReaderThread(port, int(self.baud_combo.currentText()))
             t.data_received.connect(self.on_real_data)
             self.serial_threads[port] = t
             t.start()
             
             if port in self.port_widgets:
                 self.port_widgets[port].set_connected(True, True)
-                print(f"端口 {port} 已成功连接，波特率: {baudrate}")
             self.update_stats()
         except Exception as e:
             print(f"连接失败 {port}: {e}")
-            if port in self.port_widgets:
-                self.port_widgets[port].status_label.setText("✗")
-                self.port_widgets[port].status_label.setStyleSheet("color: red;")
     
-    def on_real_data(self, port, v1, v2, temperature=25.0, left_dark=500.0, right_dark=600.0):
-        # 使用真实的温度数据，不再生成随机数
-        full_data = f"({int(v1)},{int(v2)},{temperature:.1f},{int(left_dark)},{int(right_dark)})"
-        # [DEBUG] print(f"接收串口数据: {port} -> 完整格式: {full_data} -> 作图数据: 左孔={v1:.1f}, 右孔={v2:.1f}, 温度={temperature:.1f}°C")
-        
-        # 数据格式验证
-        if not self.validate_data_format(v1, v2, temperature, left_dark, right_dark):
-            print(f"数据格式验证失败，断开连接: {port}")
-            self.disconnect_invalid_port(port)
-            return
-        
-        # 首次验证通过，自动锁定窗口
-        if port in self.port_widgets and not self.port_widgets[port].is_locked:
-            self.port_widgets[port].is_locked = True
-            self.port_widgets[port].lock_btn.setText("🔒")
-            self.port_widgets[port].lock_btn.setStyleSheet("background-color: #ff9800; color: white;")
-            self.port_widgets[port].lock_btn.setToolTip("窗口已锁定（数据验证通过），批量操作将跳过此窗口")
-            self.port_widgets[port].setStyleSheet("QFrame { border: 2px solid #ff9800; }")
-            print(f"{port}: 数据验证通过，自动锁定窗口")
-        
-        # 确保端口开始时间正确设置（第一次接收数据时）
-        if hasattr(self, 'data_saver') and port not in self.data_saver.start_times:
-            self.data_saver.start_times[port] = time.time()
-            print(f"设置端口 {port} 开始时间")
-        
-        # 保存数据到Excel文件
-        try:
-            print(f"准备保存数据: {port}, 温度={temperature:.1f}°C, 类型={type(temperature)}")
-            self.data_saver.save_data_point(port, v1, v2, temperature, left_dark, right_dark)
-        except Exception as e:
-            print(f"保存数据失败: {e}")
-        
-        # 添加数据到端口窗口（只传递荧光值用于绘图）
+    def disconnect_port(self, port):
+        if port in self.serial_threads:
+            self.serial_threads[port].stop()
+            del self.serial_threads[port]
         if port in self.port_widgets:
-                        # [V39] Reset start_time on first real data - Issue 3
-            if not self.port_widgets[port].has_data:
-                self.port_widgets[port].start_time = time.time()
-                if hasattr(self, "data_saver") and port in self.data_saver.start_times:
-                    self.data_saver.start_times[port] = time.time()
+            self.port_widgets[port].set_connected(False)
+        self.update_stats()
+    
+    def on_real_data(self, port, v1, v2):
+        if port in self.port_widgets:
             self.port_widgets[port].add_data(v1, v2)
-
-    def validate_data_format(self, v1, v2, temperature, left_dark, right_dark):
-        """验证数据格式是否有效（只检查是否为有限数值，不检查范围）"""
-        try:
-            import math
-            if any(math.isnan(x) or math.isinf(x) for x in [v1, v2, temperature, left_dark, right_dark]):
-                print(f"数据包含无效值: NaN或无穷大")
-                return False
-            return True
-        except Exception as e:
-            print(f"数据验证异常: {e}")
-            return False
-
-
+    
     def connect_all(self):
         if self.current_page >= len(self.page_ports):
             return
-        # [V39] Connect all available ports, not just current page - Issue 4
-        ports = [p for p in self.available_ports if p in self.port_widgets]
+        ports = self.page_ports[self.current_page]
         c = 0
         for p in ports:
             if self.is_mock_mode:
@@ -2890,7 +1803,6 @@ class ResearchMonitor(QMainWindow):
         QMessageBox.information(self, "完成", f"已连接 {c} 个")
         self.update_stats()
     
-
     def disconnect_all(self):
         """一键断开所有未锁定的窗口"""
         skipped = 0
@@ -2917,110 +1829,33 @@ class ResearchMonitor(QMainWindow):
         msg = f"已断开 {disconnected} 个窗口"
         if skipped > 0:
             msg += f"\n跳过 {skipped} 个锁定窗口"
-
+        QMessageBox.information(self, "完成", msg)
         self.update_stats()
-        
-        # [V39] 弹窗提示断开结果
-        QMessageBox.information(self, "断开完成", msg)
     
-    def disconnect_invalid_port(self, port):
-        """断开无效端口连接"""
-        print(f"断开无效端口: {port}")
-
-        if port in self.serial_threads:
-            self.serial_threads[port].stop()
-            del self.serial_threads[port]
-
-        # 从available_ports中移除
-        if port in self.available_ports:
-            self.available_ports.remove(port)
-
-        if port in self.port_widgets:
-            w = self.port_widgets[port]
-            w.set_connected(False)
-            w.status_label.setText("格式不匹配")
-            w.status_label.setStyleSheet("color: red;")
-            w.status_label.setToolTip("数据格式不匹配,已弃用此串口")
-            w.connect_btn.setText("连接")
-            w.connect_btn.setStyleSheet("")
-            # 禁用所有控件
-            w.setStyleSheet("QFrame { background-color: #f5f5f5; border: 1px solid #ddd; }")
-            w.connect_btn.setEnabled(False)
-            w.connect_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-            w.export_btn.setEnabled(False)
-            w.export_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-            w.clear_btn.setEnabled(False)
-            w.clear_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-            w.lock_btn.setEnabled(False)
-            w.lock_btn.setStyleSheet("background-color: #e0e0e0; color: #999999; border: 1px solid #ccc;")
-            w.filename_input.setEnabled(False)
-            w.filename_input.setStyleSheet("background-color: #f0f0f0; color: #999999; border: 1px solid #ccc;")
-            w.title_label.setStyleSheet("color: #999999;")
-            w.plot.setBackground('#f0f0f0')
-            w.plot.setEnabled(False)
-
-        # 重新排序: 此端口移到末尾
-        self._rebuild_port_pages()
-        self.update_stats()
-        print(f"已断开 {port} 并后置")
-
-
-    def disconnect_port(self, port):
-        """断开指定端口的连接"""
-        if port in self.serial_threads:
-            self.serial_threads[port].stop()
-            del self.serial_threads[port]
+    def export_all(self):
+        """一键导出所有窗口数据，使用各自自定义的文件名"""
+        folder = QFileDialog.getExistingDirectory(self, "选择文件夹")
+        if not folder:
+            return
         
-        if port in self.port_widgets:
-            self.port_widgets[port].set_connected(False)
-        
-        if hasattr(self, 'data_saver') and port in self.data_saver.start_times:
-            self.data_saver.start_times[port] = time.time()
-        
-        self.update_stats()
-        print(f"端口 {port} 已断开连接")
-
-
-    def unlock_all(self):
-        """一键解锁所有窗口"""
-        unlocked = 0
+        c, failed = 0, 0
         for port, w in self.port_widgets.items():
-            if w.is_locked:
-                w.is_locked = False
-                w.lock_btn.setText("锁定")
-                w.lock_btn.setStyleSheet("")
-                w.lock_btn.setToolTip("点击锁定,防止误操作")
-                w.setStyleSheet("")
-                w.filename_input.setText("")
-                w.filename_input.repaint()
-                unlocked += 1
-
-        # 重新启用因格式不匹配被禁用的端口
-        for port, w in self.port_widgets.items():
-            if not w.connect_btn.isEnabled() and port in self.available_ports:
-                w.setStyleSheet("")
-                w.connect_btn.setEnabled(True)
-                w.connect_btn.setStyleSheet("")
-                w.export_btn.setEnabled(True)
-                w.export_btn.setStyleSheet("")
-                w.clear_btn.setEnabled(True)
-                w.clear_btn.setStyleSheet("")
-                w.lock_btn.setEnabled(True)
-                w.lock_btn.setStyleSheet("")
-                w.filename_input.setEnabled(True)
-                w.filename_input.setStyleSheet("")
-                w.title_label.setStyleSheet("")
-                w.plot.setBackground('w')
-                w.plot.setEnabled(True)
-                w.status_label.setText("就绪")
-                w.status_label.setStyleSheet("color: gray;")
-                w.status_label.setToolTip("")
-
-        msg = f"已解锁 {unlocked} 个窗口"
-
-        print(f"一键解锁完成: {unlocked} 个窗口已解锁")
-
-
+            if w.data1:
+                try:
+                    result = w.export_data(default_folder=folder)
+                    if result:
+                        c += 1
+                    else:
+                        failed += 1
+                except Exception as e:
+                    print(f"导出失败 {port}: {e}")
+                    failed += 1
+        
+        msg = f"已导出 {c} 个文件到:\n{folder}"
+        if failed > 0:
+            msg += f"\n\n{failed} 个窗口导出失败"
+        QMessageBox.information(self, "完成", msg)
+    
     def clear_all(self):
         """一键清除所有未锁定的窗口"""
         skipped = 0
@@ -3038,25 +1873,16 @@ class ResearchMonitor(QMainWindow):
             msg += f"\n跳过 {skipped} 个锁定窗口"
         QMessageBox.information(self, "完成", msg)
     
-
-    def on_format_mismatch(self, port, reason):
-        """数据格式不匹配 - 断开连接并禁用此端口"""
-        print(f"格式不匹配: {port}, 原因: {reason}")
-        self.disconnect_invalid_port(port)
-
-
     def prev_page(self):
         if self.current_page > 0:
             self.current_page -= 1
             self.update_grid()
     
-
     def next_page(self):
         if self.current_page < len(self.page_ports) - 1:
             self.current_page += 1
             self.update_grid()
     
-
     def update_stats(self):
         real = len(self.serial_threads)
         mock = sum(1 for w in self.port_widgets.values() if w.is_connected and self.is_mock_mode)
@@ -3064,18 +1890,12 @@ class ResearchMonitor(QMainWindow):
         locked = sum(1 for w in self.port_widgets.values() if w.is_locked)
         self.stat_lbl.setText(f"已连接: {real}\n模拟: {mock}\n可用: {avail}\n锁定: {locked}")
     
-
     def closeEvent(self, event):
         """确保所有线程和资源正确关闭"""
         print("正在关闭程序，停止所有线程...")
         
         # 停止模拟模式
         self.is_mock_mode = False
-        
-        # 关闭所有数据文件
-        if hasattr(self, 'data_saver'):
-            print("正在关闭数据文件...")
-            self.data_saver.close_all_files()
         
         # 停止所有串口线程
         for port, thread in list(self.serial_threads.items()):
@@ -3092,18 +1912,32 @@ class ResearchMonitor(QMainWindow):
         print("所有线程已停止，程序关闭")
         event.accept()
 
-
 def main():
-    """主函数"""
     try:
+        print("="*60)
+        print("🔬 Pocket CT v3.3 (修复版) 已启动")
+        print("新特性:")
+        print("• 3算法同时显示: V1/V2/V4.2")
+        print("• L=蓝色, R=红色")
+        print("• 动态坐标自适应")
+        print("• 窗口锁定和自定义文件名")
+        print("• 修复模拟数据通信问题")
+        print("="*60)
+        
         app = QApplication(sys.argv)
-        monitor = ResearchMonitor()
-        monitor.show()
+        print("QApplication 创建成功")
+        app.setStyle('Fusion')
+        w = ResearchMonitor()
+        print("主窗口创建完成")
+        w.show()
+        w.raise_()
+        w.activateWindow()
+        print("窗口已显示")
         sys.exit(app.exec_())
     except Exception as e:
-        print(f"启动失败: {e}")
-        input("按回车键退出...")
+        print(f"程序启动失败: {e}")
+        import traceback
+        traceback.print_exc()
 
 if __name__ == '__main__':
     main()
-
