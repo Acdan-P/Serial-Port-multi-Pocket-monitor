@@ -72,7 +72,7 @@ python test_enhanced_en.py
 1. 检查设备管理器中COM3端口状态
 2. 尝试不同波特率 (9600, 38400, 57600, 115200)
 3. 重新插拔USB设备
-4. 安装项目提供的CP210x_Windows_Drivers.zip驱动
+4. 从 Silicon Labs 官方网站下载安装 CP210x 驱动
 
 ## 📊 技术架构
 

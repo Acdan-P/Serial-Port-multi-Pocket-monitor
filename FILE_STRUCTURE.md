@@ -41,7 +41,7 @@ d:/pocket 串口软件/
 │   ├── [日志文件]                        # *.log 文件
 │   └── [Excel数据文件]                   # 测试数据文件
 └── 📁 [其他目录和文件]                   # 驱动、XCOM等
-    ├── CP210x_Windows_Drivers.zip       # 串口驱动
+    ├── Driver download link             # 串口驱动建议从芯片厂商官网下载
     └── XCOM/                            # 串口调试工具
 ```
 

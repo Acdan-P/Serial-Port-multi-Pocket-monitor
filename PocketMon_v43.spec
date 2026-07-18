@@ -5,7 +5,7 @@ a = Analysis(
     ['pocketmon_v41_secure.py'],
     pathex=[],
     binaries=[],
-    datas=[('CP210x_Windows_Drivers.zip', '.')],
+    datas=[],
     hiddenimports=['algorithm_payload', 'protected_algorithm_loader'],
     hookspath=[],
     hooksconfig={},
